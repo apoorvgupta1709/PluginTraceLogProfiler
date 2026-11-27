@@ -26,6 +26,7 @@ namespace PluginTraceLogProfiler.UI
         private ToolStripLabel tslTraceOpt;
         private ToolStripComboBox tscbTraceOpt;
         private ToolStripSeparator tss5;
+        private ToolStripButton tsbLinkedIn;
         private ToolStripButton tsbSponsor;
         private ToolStripButton tsbClose;
 
@@ -181,6 +182,7 @@ namespace PluginTraceLogProfiler.UI
             this.tslTraceOpt = new ToolStripLabel();
             this.tscbTraceOpt = new ToolStripComboBox();
             this.tss5 = new ToolStripSeparator();
+            this.tsbLinkedIn = new ToolStripButton();
             this.tsbSponsor = new ToolStripButton();
             this.tsbClose = new ToolStripButton();
 
@@ -333,7 +335,7 @@ namespace PluginTraceLogProfiler.UI
                 this.tsbCorrelationFilter, this.tsbClearFilters, this.tss3,
                 this.tsbCompare, this.tsbExportProfile, this.tsbBulkPurge, this.tsbExportReport, this.tss4,
                 this.tslTraceOpt, this.tscbTraceOpt, this.tss5,
-                this.tsbClose, this.tsbSponsor
+                this.tsbClose, this.tsbLinkedIn, this.tsbSponsor
             });
             this.toolStripMain.Location = new Point(0, 0);
             this.toolStripMain.Name = "toolStripMain";
@@ -369,6 +371,12 @@ namespace PluginTraceLogProfiler.UI
 
             this.tsbClose.Alignment = ToolStripItemAlignment.Right;
             this.tsbClose.Text = "✕ Close";
+
+            this.tsbLinkedIn.Alignment = ToolStripItemAlignment.Right;
+            this.tsbLinkedIn.Text = "🔗 LinkedIn";
+            this.tsbLinkedIn.ForeColor = Color.FromArgb(10, 102, 194);
+            this.tsbLinkedIn.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.tsbLinkedIn.ToolTipText = "Connect with Apoorv Gupta on LinkedIn (https://www.linkedin.com/in/apoorv-gupta-298825185/)";
 
             this.tsbSponsor.Alignment = ToolStripItemAlignment.Right;
             this.tsbSponsor.Text = "❤ Sponsor / Pro";

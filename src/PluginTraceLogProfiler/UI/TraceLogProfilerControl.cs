@@ -243,6 +243,17 @@ namespace PluginTraceLogProfiler.UI
             btnExportProfileException.Click += (s, e) => ExportReplayProfile();
             tsbBulkPurge.Click += (s, e) => tcDetails.SelectedTab = tpPurge;
             tsbExportReport.Click += (s, e) => ExportAuditReport();
+            tsbLinkedIn.Click += (s, e) =>
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo("https://www.linkedin.com/in/apoorv-gupta-298825185/") { UseShellExecute = true });
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Unable to open LinkedIn profile: " + ex.Message, "LinkedIn", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            };
             tsbSponsor.Click += (s, e) => OpenSponsorPage();
             tsbClose.Click += (s, e) => CloseTool();
 
