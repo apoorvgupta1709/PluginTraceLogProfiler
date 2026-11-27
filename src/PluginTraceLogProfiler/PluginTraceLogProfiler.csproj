@@ -14,7 +14,7 @@
     <!-- NuGet Package Metadata -->
     <IsPackable>true</IsPackable>
     <PackageId>PluginTraceLogProfiler</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Title>Plugin Trace Log Viewer &amp; Profiler</Title>
     <Authors>Apoorv Gupta</Authors>
     <Company>Apoorv Gupta</Company>
@@ -22,7 +22,7 @@
     <PackageProjectUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</PackageProjectUrl>
     <RepositoryUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</RepositoryUrl>
     <PackageTags>XrmToolBox;XrmToolBoxPlugin;Plugin;Trace;Log;Profiler;Performance;Dataverse;Dynamics365;PowerApps;Waterfall;Diagnostics;ExceptionDemangler</PackageTags>
-    <PackageReleaseNotes>Initial release of Plugin Trace Log Viewer &amp; Profiler: Transaction Waterfall Timeline across execution stages, Live Log Streaming auto-refresh, Full-text &amp; Regex search inside messageblock, Exception Call Stack Demangler with 1-click copy, Latency &amp; Timeout risk analysis, and Storage footprint cleanup.</PackageReleaseNotes>
+    <PackageReleaseNotes>v1.0.1: Resolved Dataverse schema compatibility where stage is queried via pluginstepid and resolved against sdkmessageprocessingstep.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/apoorvgupta1709/PluginTraceLogProfiler/main/icon.png</PackageIconUrl>

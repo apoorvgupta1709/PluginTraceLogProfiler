@@ -7,6 +7,7 @@ namespace PluginTraceLogProfiler.Models
     public class PluginTraceLogItem
     {
         public Guid Id { get; set; }
+        public Guid PluginStepId { get; set; }
         public string TypeName { get; set; } = string.Empty;
         public string ShortTypeName => TypeName.Contains(".") ? TypeName.Substring(TypeName.LastIndexOf('.') + 1) : TypeName;
         public string MessageName { get; set; } = string.Empty;
@@ -23,7 +24,7 @@ namespace PluginTraceLogProfiler.Models
                     case 30: return "Main Operation (30)";
                     case 40: return "Post-Operation (40)";
                     case 50: return "Post-Operation (50)";
-                    default: return $"Stage {StageCode}";
+                    default: return StageCode > 0 ? $"Stage {StageCode}" : "Unspecified";
                 }
             }
         }

@@ -12,7 +12,7 @@ namespace PluginTraceLogProfiler.Services
 {
     public class TraceLogService
     {
-        public static (List<AssemblyDropdownItem> Assemblies, List<PluginTypeDropdownItem> Types, List<StepDropdownItem> Steps, List<EntityDropdownItem> Entities) 
+        public static (List<AssemblyDropdownItem> Assemblies, List<PluginTypeDropdownItem> Types, List<StepDropdownItem> Steps, List<EntityDropdownItem> Entities, Dictionary<Guid, int> StepStages) 
             RetrieveFilterMetadata(IOrganizationService service)
         {
             var assemblies = new List<AssemblyDropdownItem>
@@ -34,6 +34,8 @@ namespace PluginTraceLogProfiler.Services
             {
                 new EntityDropdownItem { LogicalName = "", DisplayName = "[All Entities]" }
             };
+
+            var stepStageMap = new Dictionary<Guid, int>();
 
             try
             {
@@ -89,6 +91,7 @@ namespace PluginTraceLogProfiler.Services
                 foreach (var s in stepResults.Entities)
                 {
                     var stage = s.Contains("stage") && s["stage"] is OptionSetValue opt ? opt.Value : 0;
+                    stepStageMap[s.Id] = stage;
                     var msgRef = s.GetAttributeValue<EntityReference>("sdkmessageid");
                     steps.Add(new StepDropdownItem
                     {
@@ -134,10 +137,10 @@ namespace PluginTraceLogProfiler.Services
             }
             catch { }
 
-            return (assemblies, types, steps, entities.OrderBy(e => e.LogicalName).ToList());
+            return (assemblies, types, steps, entities.OrderBy(e => e.LogicalName).ToList(), stepStageMap);
         }
 
-        public static List<PluginTraceLogItem> QueryTraceLogs(IOrganizationService service, TraceQueryFilter filter)
+        public static List<PluginTraceLogItem> QueryTraceLogs(IOrganizationService service, TraceQueryFilter filter, Dictionary<Guid, int>? stepStageMap = null)
         {
             var query = new QueryExpression("plugintracelog")
             {
@@ -146,7 +149,7 @@ namespace PluginTraceLogProfiler.Services
                     "typename",
                     "messagename",
                     "primaryentity",
-                    "stage",
+                    "pluginstepid",
                     "mode",
                     "depth",
                     "performanceexecutionduration",
@@ -186,11 +189,6 @@ namespace PluginTraceLogProfiler.Services
                 query.Criteria.AddCondition("messagename", ConditionOperator.Equal, filter.MessageNameFilter);
             }
 
-            if (filter.StageFilter.HasValue && filter.StageFilter.Value > 0)
-            {
-                query.Criteria.AddCondition("stage", ConditionOperator.Equal, filter.StageFilter.Value);
-            }
-
             if (filter.ModeFilter.HasValue && filter.ModeFilter.Value >= 0)
             {
                 query.Criteria.AddCondition("mode", ConditionOperator.Equal, filter.ModeFilter.Value);
@@ -215,13 +213,30 @@ namespace PluginTraceLogProfiler.Services
 
             foreach (var ent in results.Entities)
             {
+                var stepId = ent.Contains("pluginstepid") ? ent.GetAttributeValue<Guid>("pluginstepid") : Guid.Empty;
+                var typeName = ent.GetAttributeValue<string>("typename") ?? string.Empty;
+
+                int stageCode = 0;
+                if (stepId != Guid.Empty && stepStageMap != null && stepStageMap.TryGetValue(stepId, out int stg))
+                {
+                    stageCode = stg;
+                }
+                else
+                {
+                    var typeLower = typeName.ToLowerInvariant();
+                    if (typeLower.Contains("preval")) stageCode = 10;
+                    else if (typeLower.Contains("preop") || typeLower.Contains(".pre") || typeLower.Contains("pre_")) stageCode = 20;
+                    else if (typeLower.Contains("postop") || typeLower.Contains(".post") || typeLower.Contains("post_")) stageCode = 40;
+                }
+
                 var item = new PluginTraceLogItem
                 {
                     Id = ent.Id,
-                    TypeName = ent.GetAttributeValue<string>("typename") ?? string.Empty,
+                    PluginStepId = stepId,
+                    TypeName = typeName,
                     MessageName = ent.GetAttributeValue<string>("messagename") ?? string.Empty,
                     PrimaryEntity = ent.GetAttributeValue<string>("primaryentity") ?? string.Empty,
-                    StageCode = ent.Contains("stage") && ent["stage"] is OptionSetValue sOpt ? sOpt.Value : 0,
+                    StageCode = stageCode,
                     ModeCode = ent.Contains("mode") && ent["mode"] is OptionSetValue mOpt ? mOpt.Value : 0,
                     Depth = ent.GetAttributeValue<int>("depth"),
                     DurationMs = ent.GetAttributeValue<int>("performanceexecutionduration"),
@@ -235,8 +250,13 @@ namespace PluginTraceLogProfiler.Services
                 logs.Add(item);
             }
 
-            // Client-side filtering for Duration / Search text
+            // Client-side filtering for Stage / Duration / Search text
             IEnumerable<PluginTraceLogItem> filtered = logs;
+
+            if (filter.StageFilter.HasValue && filter.StageFilter.Value > 0)
+            {
+                filtered = filtered.Where(l => l.StageCode == filter.StageFilter.Value);
+            }
 
             if (filter.StatusFilter == "Slow Only (>2s)")
             {

@@ -21,6 +21,7 @@ namespace PluginTraceLogProfiler.UI
     {
         private List<PluginTraceLogItem> _currentLogs = new List<PluginTraceLogItem>();
         private List<CorrelationTransactionGroup> _transactionGroups = new List<CorrelationTransactionGroup>();
+        private Dictionary<Guid, int> _stepStageMap = new Dictionary<Guid, int>();
         private PluginTraceLogItem? _selectedLog;
         private bool _isLoadingMetadata;
         private bool _isLiveStreaming;
@@ -260,7 +261,7 @@ namespace PluginTraceLogProfiler.UI
                 {
                     var meta = TraceLogService.RetrieveFilterMetadata(Service);
                     var filter = BuildFilterFromInputs();
-                    var logs = TraceLogService.QueryTraceLogs(Service, filter);
+                    var logs = TraceLogService.QueryTraceLogs(Service, filter, meta.StepStages);
                     args.Result = new Tuple<object, List<PluginTraceLogItem>>(meta, logs);
                 },
                 PostWorkCallBack = (args) =>
@@ -277,7 +278,8 @@ namespace PluginTraceLogProfiler.UI
 
                     if (args.Result is Tuple<object, List<PluginTraceLogItem>> res)
                     {
-                        var (assemblies, types, steps, entities) = ((List<AssemblyDropdownItem>, List<PluginTypeDropdownItem>, List<StepDropdownItem>, List<EntityDropdownItem>))res.Item1;
+                        var (assemblies, types, steps, entities, stepStages) = ((List<AssemblyDropdownItem>, List<PluginTypeDropdownItem>, List<StepDropdownItem>, List<EntityDropdownItem>, Dictionary<Guid, int>))res.Item1;
+                        _stepStageMap = stepStages ?? new Dictionary<Guid, int>();
 
                         cbAssemblies.Items.Clear();
                         foreach (var a in assemblies) cbAssemblies.Items.Add(a);
@@ -316,7 +318,7 @@ namespace PluginTraceLogProfiler.UI
                 Message = "Querying Plugin Trace Logs...",
                 Work = (worker, args) =>
                 {
-                    var logs = TraceLogService.QueryTraceLogs(Service, filter);
+                    var logs = TraceLogService.QueryTraceLogs(Service, filter, _stepStageMap);
                     args.Result = logs;
                 },
                 PostWorkCallBack = (args) =>
@@ -685,7 +687,7 @@ namespace PluginTraceLogProfiler.UI
             {
                 Work = (worker, args) =>
                 {
-                    args.Result = TraceLogService.QueryTraceLogs(Service, filter);
+                    args.Result = TraceLogService.QueryTraceLogs(Service, filter, _stepStageMap);
                 },
                 PostWorkCallBack = (args) =>
                 {
@@ -728,7 +730,7 @@ namespace PluginTraceLogProfiler.UI
                 Message = $"Filtering correlation {corrId}...",
                 Work = (worker, args) =>
                 {
-                    args.Result = TraceLogService.QueryTraceLogs(Service, filter);
+                    args.Result = TraceLogService.QueryTraceLogs(Service, filter, _stepStageMap);
                 },
                 PostWorkCallBack = (args) =>
                 {
