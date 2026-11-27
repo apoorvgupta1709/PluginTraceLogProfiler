@@ -18,9 +18,14 @@ namespace PluginTraceLogProfiler.UI
         private ToolStripButton tsbCorrelationFilter;
         private ToolStripButton tsbClearFilters;
         private ToolStripSeparator tss3;
+        private ToolStripButton tsbCompare;
+        private ToolStripButton tsbExportProfile;
         private ToolStripButton tsbBulkPurge;
         private ToolStripButton tsbExportReport;
         private ToolStripSeparator tss4;
+        private ToolStripLabel tslTraceOpt;
+        private ToolStripComboBox tscbTraceOpt;
+        private ToolStripSeparator tss5;
         private ToolStripButton tsbSponsor;
         private ToolStripButton tsbClose;
 
@@ -55,6 +60,9 @@ namespace PluginTraceLogProfiler.UI
         private Panel pnlKpiExceptions;
         private Label lblKpiExceptionsVal;
         private Label lblKpiExceptionsTitle;
+        private Panel pnlKpiLoops;
+        private Label lblKpiLoopsVal;
+        private Label lblKpiLoopsTitle;
         private Panel pnlKpiSlow;
         private Label lblKpiSlowVal;
         private Label lblKpiSlowTitle;
@@ -72,10 +80,12 @@ namespace PluginTraceLogProfiler.UI
         private TabPage tpMessageBlock;
         private TabPage tpException;
         private TabPage tpAnalytics;
+        private TabPage tpCompare;
         private TabPage tpPurge;
 
         private Panel pnlWaterfallHeader;
         private Label lblWaterfallTitle;
+        private Label lblWaterfallRecursionBadge;
         private Button btnCopyCorrelation;
         private WaterfallTimelinePanel pnlWaterfallCanvas;
 
@@ -93,6 +103,13 @@ namespace PluginTraceLogProfiler.UI
         private Label lblFailingMethod;
         private Label lblFailingLine;
         private Button btnCopyException;
+        private Button btnExportProfileException;
+
+        private Panel pnlRootCauseAdvisor;
+        private Label lblAdvisorHeader;
+        private Label lblAdvisorSummary;
+        private RichTextBox rtbAdvisorSteps;
+
         private RichTextBox rtbExceptionDetails;
 
         private Panel pnlAnalytics;
@@ -101,6 +118,22 @@ namespace PluginTraceLogProfiler.UI
         private DataGridView dgvSlowestSteps;
         private Label lblPercentilesTitle;
         private Label lblSlowestTitle;
+
+        // Comparator Tab Controls
+        private Panel pnlCompareHeader;
+        private Label lblCompareA;
+        private ComboBox cbCompareA;
+        private Label lblCompareB;
+        private ComboBox cbCompareB;
+        private Button btnRunCompare;
+        private Panel pnlCompareMetrics;
+        private Label lblCompareDelta;
+        private Label lblCompareDetails;
+        private SplitContainer splitCompare;
+        private RichTextBox rtbCompareA;
+        private RichTextBox rtbCompareB;
+        private Label lblTitleA;
+        private Label lblTitleB;
 
         private Panel pnlPurge;
         private Label lblPurgeHeader;
@@ -140,9 +173,14 @@ namespace PluginTraceLogProfiler.UI
             this.tsbCorrelationFilter = new ToolStripButton();
             this.tsbClearFilters = new ToolStripButton();
             this.tss3 = new ToolStripSeparator();
+            this.tsbCompare = new ToolStripButton();
+            this.tsbExportProfile = new ToolStripButton();
             this.tsbBulkPurge = new ToolStripButton();
             this.tsbExportReport = new ToolStripButton();
             this.tss4 = new ToolStripSeparator();
+            this.tslTraceOpt = new ToolStripLabel();
+            this.tscbTraceOpt = new ToolStripComboBox();
+            this.tss5 = new ToolStripSeparator();
             this.tsbSponsor = new ToolStripButton();
             this.tsbClose = new ToolStripButton();
 
@@ -178,6 +216,9 @@ namespace PluginTraceLogProfiler.UI
             this.pnlKpiExceptions = new Panel();
             this.lblKpiExceptionsVal = new Label();
             this.lblKpiExceptionsTitle = new Label();
+            this.pnlKpiLoops = new Panel();
+            this.lblKpiLoopsVal = new Label();
+            this.lblKpiLoopsTitle = new Label();
             this.pnlKpiSlow = new Panel();
             this.lblKpiSlowVal = new Label();
             this.lblKpiSlowTitle = new Label();
@@ -195,10 +236,12 @@ namespace PluginTraceLogProfiler.UI
             this.tpMessageBlock = new TabPage();
             this.tpException = new TabPage();
             this.tpAnalytics = new TabPage();
+            this.tpCompare = new TabPage();
             this.tpPurge = new TabPage();
 
             this.pnlWaterfallHeader = new Panel();
             this.lblWaterfallTitle = new Label();
+            this.lblWaterfallRecursionBadge = new Label();
             this.btnCopyCorrelation = new Button();
             this.pnlWaterfallCanvas = new WaterfallTimelinePanel();
 
@@ -216,6 +259,13 @@ namespace PluginTraceLogProfiler.UI
             this.lblFailingMethod = new Label();
             this.lblFailingLine = new Label();
             this.btnCopyException = new Button();
+            this.btnExportProfileException = new Button();
+
+            this.pnlRootCauseAdvisor = new Panel();
+            this.lblAdvisorHeader = new Label();
+            this.lblAdvisorSummary = new Label();
+            this.rtbAdvisorSteps = new RichTextBox();
+
             this.rtbExceptionDetails = new RichTextBox();
 
             this.pnlAnalytics = new Panel();
@@ -224,6 +274,22 @@ namespace PluginTraceLogProfiler.UI
             this.dgvPercentiles = new DataGridView();
             this.lblSlowestTitle = new Label();
             this.dgvSlowestSteps = new DataGridView();
+
+            // Comparator controls
+            this.pnlCompareHeader = new Panel();
+            this.lblCompareA = new Label();
+            this.cbCompareA = new ComboBox();
+            this.lblCompareB = new Label();
+            this.cbCompareB = new ComboBox();
+            this.btnRunCompare = new Button();
+            this.pnlCompareMetrics = new Panel();
+            this.lblCompareDelta = new Label();
+            this.lblCompareDetails = new Label();
+            this.splitCompare = new SplitContainer();
+            this.rtbCompareA = new RichTextBox();
+            this.rtbCompareB = new RichTextBox();
+            this.lblTitleA = new Label();
+            this.lblTitleB = new Label();
 
             this.pnlPurge = new Panel();
             this.lblPurgeHeader = new Label();
@@ -251,7 +317,12 @@ namespace PluginTraceLogProfiler.UI
             this.tpMessageBlock.SuspendLayout();
             this.tpException.SuspendLayout();
             this.tpAnalytics.SuspendLayout();
+            this.tpCompare.SuspendLayout();
             this.tpPurge.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.splitCompare)).BeginInit();
+            this.splitCompare.Panel1.SuspendLayout();
+            this.splitCompare.Panel2.SuspendLayout();
+            this.splitCompare.SuspendLayout();
             this.SuspendLayout();
 
             // toolStripMain
@@ -260,12 +331,13 @@ namespace PluginTraceLogProfiler.UI
                 this.tsbQuery, this.tss1,
                 this.tsbLiveStream, this.tscbLiveInterval, this.tss2,
                 this.tsbCorrelationFilter, this.tsbClearFilters, this.tss3,
-                this.tsbBulkPurge, this.tsbExportReport, this.tss4,
+                this.tsbCompare, this.tsbExportProfile, this.tsbBulkPurge, this.tsbExportReport, this.tss4,
+                this.tslTraceOpt, this.tscbTraceOpt, this.tss5,
                 this.tsbClose, this.tsbSponsor
             });
             this.toolStripMain.Location = new Point(0, 0);
             this.toolStripMain.Name = "toolStripMain";
-            this.toolStripMain.Size = new Size(1280, 28);
+            this.toolStripMain.Size = new Size(1360, 28);
             this.toolStripMain.TabIndex = 0;
 
             this.tsbQuery.Text = "⚡ Query Logs";
@@ -278,12 +350,22 @@ namespace PluginTraceLogProfiler.UI
             this.tscbLiveInterval.DropDownStyle = ComboBoxStyle.DropDownList;
             this.tscbLiveInterval.Items.AddRange(new object[] { "Interval: 2s", "Interval: 3s", "Interval: 5s", "Interval: 10s" });
             this.tscbLiveInterval.SelectedIndex = 1;
-            this.tscbLiveInterval.Size = new Size(110, 25);
+            this.tscbLiveInterval.Size = new Size(100, 25);
 
             this.tsbCorrelationFilter.Text = "🔗 Filter Correlation";
-            this.tsbClearFilters.Text = "🔄 Reset Filters";
+            this.tsbClearFilters.Text = "🔄 Reset";
+            this.tsbCompare.Text = "⚖️ Compare";
+            this.tsbExportProfile.Text = "📦 Export Profile (.xml)";
             this.tsbBulkPurge.Text = "🧹 Bulk Purge";
             this.tsbExportReport.Text = "📥 Export Report";
+
+            this.tslTraceOpt.Text = "Org Tracing:";
+            this.tslTraceOpt.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+
+            this.tscbTraceOpt.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.tscbTraceOpt.Items.AddRange(new object[] { "Trace: All (Everything)", "Trace: Exceptions Only", "Trace: Off (Disabled)" });
+            this.tscbTraceOpt.SelectedIndex = 1;
+            this.tscbTraceOpt.Size = new Size(150, 25);
 
             this.tsbClose.Alignment = ToolStripItemAlignment.Right;
             this.tsbClose.Text = "✕ Close";
@@ -303,7 +385,6 @@ namespace PluginTraceLogProfiler.UI
             this.pnlFilterRow1.Dock = DockStyle.Top;
             this.pnlFilterRow1.Height = 32;
 
-            // Row 1 Controls: TimePreset, Assembly, PluginType, Entity
             this.lblTimePreset.Text = "Time Range:";
             this.lblTimePreset.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblTimePreset.Location = new Point(0, 6);
@@ -359,7 +440,6 @@ namespace PluginTraceLogProfiler.UI
             this.pnlFilterRow2.Dock = DockStyle.Top;
             this.pnlFilterRow2.Height = 34;
 
-            // Row 2 Controls: Message, Stage, Status, TopLimit, Search, Regex
             this.lblMessage.Text = "Message:";
             this.lblMessage.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             this.lblMessage.Location = new Point(0, 6);
@@ -390,7 +470,7 @@ namespace PluginTraceLogProfiler.UI
             this.cbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             this.cbStatus.Location = new Point(595, 4);
             this.cbStatus.Size = new Size(140, 23);
-            this.cbStatus.Items.AddRange(new object[] { "All Logs", "❌ Exceptions Only", "⚠️ Slow Only (>2s)", "✅ Success Only" });
+            this.cbStatus.Items.AddRange(new object[] { "All Logs", "❌ Exceptions Only", "⚠️ Slow Only (>2s)", "🔁 Loops Only", "✅ Success Only" });
             this.cbStatus.SelectedIndex = 0;
 
             this.lblTopLimit.Text = "Limit:";
@@ -425,13 +505,13 @@ namespace PluginTraceLogProfiler.UI
                 this.chkRegex
             });
 
-            // pnlKpiMetrics (5 summary cards)
+            // pnlKpiMetrics (6 summary cards)
             this.pnlKpiMetrics.Dock = DockStyle.Top;
             this.pnlKpiMetrics.Height = 72;
             this.pnlKpiMetrics.Padding = new Padding(0, 4, 0, 0);
 
             // KPI 1: Total Logs
-            this.pnlKpiTotal.Size = new Size(190, 64);
+            this.pnlKpiTotal.Size = new Size(170, 64);
             this.pnlKpiTotal.Location = new Point(0, 4);
             this.pnlKpiTotal.BorderStyle = BorderStyle.FixedSingle;
             this.pnlKpiTotal.BackColor = Color.FromArgb(244, 247, 254);
@@ -440,19 +520,19 @@ namespace PluginTraceLogProfiler.UI
             this.lblKpiTotalVal.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             this.lblKpiTotalVal.ForeColor = Color.FromArgb(13, 110, 253);
             this.lblKpiTotalVal.Location = new Point(8, 6);
-            this.lblKpiTotalVal.Size = new Size(170, 30);
+            this.lblKpiTotalVal.Size = new Size(150, 30);
 
             this.lblKpiTotalTitle.Text = "TOTAL LOGS";
             this.lblKpiTotalTitle.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
             this.lblKpiTotalTitle.ForeColor = Color.FromArgb(108, 117, 125);
             this.lblKpiTotalTitle.Location = new Point(10, 38);
-            this.lblKpiTotalTitle.Size = new Size(170, 18);
+            this.lblKpiTotalTitle.Size = new Size(150, 18);
 
             this.pnlKpiTotal.Controls.AddRange(new Control[] { this.lblKpiTotalVal, this.lblKpiTotalTitle });
 
             // KPI 2: Exceptions
-            this.pnlKpiExceptions.Size = new Size(190, 64);
-            this.pnlKpiExceptions.Location = new Point(200, 4);
+            this.pnlKpiExceptions.Size = new Size(170, 64);
+            this.pnlKpiExceptions.Location = new Point(180, 4);
             this.pnlKpiExceptions.BorderStyle = BorderStyle.FixedSingle;
             this.pnlKpiExceptions.BackColor = Color.FromArgb(254, 242, 242);
 
@@ -460,19 +540,39 @@ namespace PluginTraceLogProfiler.UI
             this.lblKpiExceptionsVal.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             this.lblKpiExceptionsVal.ForeColor = Color.FromArgb(220, 53, 69);
             this.lblKpiExceptionsVal.Location = new Point(8, 6);
-            this.lblKpiExceptionsVal.Size = new Size(170, 30);
+            this.lblKpiExceptionsVal.Size = new Size(150, 30);
 
             this.lblKpiExceptionsTitle.Text = "EXCEPTIONS / FAILS";
             this.lblKpiExceptionsTitle.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
             this.lblKpiExceptionsTitle.ForeColor = Color.FromArgb(108, 117, 125);
             this.lblKpiExceptionsTitle.Location = new Point(10, 38);
-            this.lblKpiExceptionsTitle.Size = new Size(170, 18);
+            this.lblKpiExceptionsTitle.Size = new Size(150, 18);
 
             this.pnlKpiExceptions.Controls.AddRange(new Control[] { this.lblKpiExceptionsVal, this.lblKpiExceptionsTitle });
 
-            // KPI 3: Slow Steps (>2s)
-            this.pnlKpiSlow.Size = new Size(190, 64);
-            this.pnlKpiSlow.Location = new Point(400, 4);
+            // KPI 3: Loops / Recursion (NEW)
+            this.pnlKpiLoops.Size = new Size(170, 64);
+            this.pnlKpiLoops.Location = new Point(360, 4);
+            this.pnlKpiLoops.BorderStyle = BorderStyle.FixedSingle;
+            this.pnlKpiLoops.BackColor = Color.FromArgb(254, 243, 199);
+
+            this.lblKpiLoopsVal.Text = "0";
+            this.lblKpiLoopsVal.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            this.lblKpiLoopsVal.ForeColor = Color.FromArgb(180, 83, 9);
+            this.lblKpiLoopsVal.Location = new Point(8, 6);
+            this.lblKpiLoopsVal.Size = new Size(150, 30);
+
+            this.lblKpiLoopsTitle.Text = "RECURSION / LOOPS";
+            this.lblKpiLoopsTitle.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
+            this.lblKpiLoopsTitle.ForeColor = Color.FromArgb(108, 117, 125);
+            this.lblKpiLoopsTitle.Location = new Point(10, 38);
+            this.lblKpiLoopsTitle.Size = new Size(150, 18);
+
+            this.pnlKpiLoops.Controls.AddRange(new Control[] { this.lblKpiLoopsVal, this.lblKpiLoopsTitle });
+
+            // KPI 4: Slow Steps (>2s)
+            this.pnlKpiSlow.Size = new Size(170, 64);
+            this.pnlKpiSlow.Location = new Point(540, 4);
             this.pnlKpiSlow.BorderStyle = BorderStyle.FixedSingle;
             this.pnlKpiSlow.BackColor = Color.FromArgb(255, 248, 235);
 
@@ -480,39 +580,39 @@ namespace PluginTraceLogProfiler.UI
             this.lblKpiSlowVal.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             this.lblKpiSlowVal.ForeColor = Color.FromArgb(217, 119, 6);
             this.lblKpiSlowVal.Location = new Point(8, 6);
-            this.lblKpiSlowVal.Size = new Size(170, 30);
+            this.lblKpiSlowVal.Size = new Size(150, 30);
 
             this.lblKpiSlowTitle.Text = "SLOW STEPS (>2s)";
             this.lblKpiSlowTitle.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
             this.lblKpiSlowTitle.ForeColor = Color.FromArgb(108, 117, 125);
             this.lblKpiSlowTitle.Location = new Point(10, 38);
-            this.lblKpiSlowTitle.Size = new Size(170, 18);
+            this.lblKpiSlowTitle.Size = new Size(150, 18);
 
             this.pnlKpiSlow.Controls.AddRange(new Control[] { this.lblKpiSlowVal, this.lblKpiSlowTitle });
 
-            // KPI 4: Avg / P95 Latency
-            this.pnlKpiAvgLatency.Size = new Size(200, 64);
-            this.pnlKpiAvgLatency.Location = new Point(600, 4);
+            // KPI 5: Avg / P95 Latency
+            this.pnlKpiAvgLatency.Size = new Size(185, 64);
+            this.pnlKpiAvgLatency.Location = new Point(720, 4);
             this.pnlKpiAvgLatency.BorderStyle = BorderStyle.FixedSingle;
             this.pnlKpiAvgLatency.BackColor = Color.FromArgb(245, 243, 255);
 
             this.lblKpiAvgLatencyVal.Text = "0 ms (P95: 0 ms)";
-            this.lblKpiAvgLatencyVal.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
+            this.lblKpiAvgLatencyVal.Font = new Font("Segoe UI", 13.5F, FontStyle.Bold);
             this.lblKpiAvgLatencyVal.ForeColor = Color.FromArgb(124, 58, 237);
             this.lblKpiAvgLatencyVal.Location = new Point(8, 8);
-            this.lblKpiAvgLatencyVal.Size = new Size(185, 28);
+            this.lblKpiAvgLatencyVal.Size = new Size(170, 28);
 
             this.lblKpiAvgLatencyTitle.Text = "AVG / P95 LATENCY";
             this.lblKpiAvgLatencyTitle.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
             this.lblKpiAvgLatencyTitle.ForeColor = Color.FromArgb(108, 117, 125);
             this.lblKpiAvgLatencyTitle.Location = new Point(10, 38);
-            this.lblKpiAvgLatencyTitle.Size = new Size(180, 18);
+            this.lblKpiAvgLatencyTitle.Size = new Size(170, 18);
 
             this.pnlKpiAvgLatency.Controls.AddRange(new Control[] { this.lblKpiAvgLatencyVal, this.lblKpiAvgLatencyTitle });
 
-            // KPI 5: Storage
-            this.pnlKpiStorage.Size = new Size(190, 64);
-            this.pnlKpiStorage.Location = new Point(810, 4);
+            // KPI 6: Storage
+            this.pnlKpiStorage.Size = new Size(160, 64);
+            this.pnlKpiStorage.Location = new Point(915, 4);
             this.pnlKpiStorage.BorderStyle = BorderStyle.FixedSingle;
             this.pnlKpiStorage.BackColor = Color.FromArgb(248, 249, 250);
 
@@ -520,25 +620,25 @@ namespace PluginTraceLogProfiler.UI
             this.lblKpiStorageVal.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             this.lblKpiStorageVal.ForeColor = Color.FromArgb(51, 65, 85);
             this.lblKpiStorageVal.Location = new Point(8, 6);
-            this.lblKpiStorageVal.Size = new Size(170, 30);
+            this.lblKpiStorageVal.Size = new Size(140, 30);
 
             this.lblKpiStorageTitle.Text = "STORAGE ESTIMATE";
             this.lblKpiStorageTitle.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
             this.lblKpiStorageTitle.ForeColor = Color.FromArgb(108, 117, 125);
             this.lblKpiStorageTitle.Location = new Point(10, 38);
-            this.lblKpiStorageTitle.Size = new Size(170, 18);
+            this.lblKpiStorageTitle.Size = new Size(140, 18);
 
             this.pnlKpiStorage.Controls.AddRange(new Control[] { this.lblKpiStorageVal, this.lblKpiStorageTitle });
 
             this.pnlKpiMetrics.Controls.AddRange(new Control[] {
-                this.pnlKpiTotal, this.pnlKpiExceptions, this.pnlKpiSlow, this.pnlKpiAvgLatency, this.pnlKpiStorage
+                this.pnlKpiTotal, this.pnlKpiExceptions, this.pnlKpiLoops, this.pnlKpiSlow, this.pnlKpiAvgLatency, this.pnlKpiStorage
             });
 
             this.pnlHeader.Controls.AddRange(new Control[] {
                 this.pnlKpiMetrics, this.pnlFilterRow2, this.pnlFilterRow1
             });
 
-            // splitMain (Vertical Split: Top DataGridView, Bottom TabControl)
+            // splitMain
             this.splitMain.Dock = DockStyle.Fill;
             this.splitMain.Orientation = Orientation.Horizontal;
             this.splitMain.SplitterDistance = 320;
@@ -565,11 +665,11 @@ namespace PluginTraceLogProfiler.UI
 
             this.splitMain.Panel1.Controls.Add(this.dgvLogs);
 
-            // tcDetails (Bottom Inspector Tabs)
+            // tcDetails
             this.tcDetails.Dock = DockStyle.Fill;
             this.tcDetails.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
             this.tcDetails.Controls.AddRange(new TabPage[] {
-                this.tpWaterfall, this.tpMessageBlock, this.tpException, this.tpAnalytics, this.tpPurge
+                this.tpWaterfall, this.tpMessageBlock, this.tpException, this.tpAnalytics, this.tpCompare, this.tpPurge
             });
 
             // 1. tpWaterfall
@@ -578,17 +678,26 @@ namespace PluginTraceLogProfiler.UI
             this.pnlWaterfallHeader.Dock = DockStyle.Top;
             this.pnlWaterfallHeader.Height = 36;
             this.pnlWaterfallHeader.BackColor = Color.FromArgb(243, 246, 250);
+
             this.lblWaterfallTitle.Text = "Transaction Correlation Timeline";
             this.lblWaterfallTitle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             this.lblWaterfallTitle.Location = new Point(12, 9);
-            this.lblWaterfallTitle.Size = new Size(600, 20);
+            this.lblWaterfallTitle.Size = new Size(500, 20);
+
+            this.lblWaterfallRecursionBadge.Text = "";
+            this.lblWaterfallRecursionBadge.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            this.lblWaterfallRecursionBadge.ForeColor = Color.FromArgb(180, 83, 9);
+            this.lblWaterfallRecursionBadge.Location = new Point(520, 9);
+            this.lblWaterfallRecursionBadge.Size = new Size(500, 20);
 
             this.btnCopyCorrelation.Text = "📋 Copy Correlation ID";
             this.btnCopyCorrelation.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnCopyCorrelation.Location = new Point(1080, 5);
+            this.btnCopyCorrelation.Location = new Point(1160, 5);
             this.btnCopyCorrelation.Size = new Size(160, 26);
 
-            this.pnlWaterfallHeader.Controls.AddRange(new Control[] { this.lblWaterfallTitle, this.btnCopyCorrelation });
+            this.pnlWaterfallHeader.Controls.AddRange(new Control[] {
+                this.lblWaterfallTitle, this.lblWaterfallRecursionBadge, this.btnCopyCorrelation
+            });
             this.pnlWaterfallCanvas.Dock = DockStyle.Fill;
             this.tpWaterfall.Controls.AddRange(new Control[] { this.pnlWaterfallCanvas, this.pnlWaterfallHeader });
 
@@ -613,7 +722,7 @@ namespace PluginTraceLogProfiler.UI
 
             this.btnCopyMessage.Text = "📋 Copy Message";
             this.btnCopyMessage.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnCopyMessage.Location = new Point(1110, 5);
+            this.btnCopyMessage.Location = new Point(1190, 5);
             this.btnCopyMessage.Size = new Size(130, 26);
 
             this.pnlMessageToolbar.Controls.AddRange(new Control[] {
@@ -663,13 +772,49 @@ namespace PluginTraceLogProfiler.UI
             this.lblFailingLine.Location = new Point(520, 9);
             this.lblFailingLine.Size = new Size(300, 20);
 
+            this.btnExportProfileException.Text = "📦 Export Replay Profile";
+            this.btnExportProfileException.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            this.btnExportProfileException.Location = new Point(940, 5);
+            this.btnExportProfileException.Size = new Size(160, 26);
+
             this.btnCopyException.Text = "📋 Copy Demangled Exception";
             this.btnCopyException.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            this.btnCopyException.Location = new Point(1040, 5);
-            this.btnCopyException.Size = new Size(200, 26);
+            this.btnCopyException.Location = new Point(1110, 5);
+            this.btnCopyException.Size = new Size(210, 26);
 
             this.pnlExceptionMethodInfo.Controls.AddRange(new Control[] {
-                this.lblFailingMethod, this.lblFailingLine, this.btnCopyException
+                this.lblFailingMethod, this.lblFailingLine, this.btnExportProfileException, this.btnCopyException
+            });
+
+            // Root Cause Advisor Panel
+            this.pnlRootCauseAdvisor.Dock = DockStyle.Top;
+            this.pnlRootCauseAdvisor.Height = 135;
+            this.pnlRootCauseAdvisor.BackColor = Color.FromArgb(255, 251, 235);
+            this.pnlRootCauseAdvisor.BorderStyle = BorderStyle.FixedSingle;
+            this.pnlRootCauseAdvisor.Padding = new Padding(12, 8, 12, 8);
+
+            this.lblAdvisorHeader.Text = "💡 Instant Root Cause & Actionable Fix Advisor:";
+            this.lblAdvisorHeader.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            this.lblAdvisorHeader.ForeColor = Color.FromArgb(146, 64, 14);
+            this.lblAdvisorHeader.Location = new Point(10, 8);
+            this.lblAdvisorHeader.Size = new Size(600, 20);
+
+            this.lblAdvisorSummary.Text = "Diagnosis will appear here when an exception occurs.";
+            this.lblAdvisorSummary.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.lblAdvisorSummary.ForeColor = Color.FromArgb(30, 41, 59);
+            this.lblAdvisorSummary.Location = new Point(12, 28);
+            this.lblAdvisorSummary.Size = new Size(1100, 20);
+
+            this.rtbAdvisorSteps.Location = new Point(12, 48);
+            this.rtbAdvisorSteps.Size = new Size(1300, 78);
+            this.rtbAdvisorSteps.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            this.rtbAdvisorSteps.ReadOnly = true;
+            this.rtbAdvisorSteps.BackColor = Color.FromArgb(254, 252, 243);
+            this.rtbAdvisorSteps.BorderStyle = BorderStyle.None;
+            this.rtbAdvisorSteps.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+
+            this.pnlRootCauseAdvisor.Controls.AddRange(new Control[] {
+                this.lblAdvisorHeader, this.lblAdvisorSummary, this.rtbAdvisorSteps
             });
 
             this.rtbExceptionDetails.Dock = DockStyle.Fill;
@@ -679,7 +824,7 @@ namespace PluginTraceLogProfiler.UI
             this.rtbExceptionDetails.BorderStyle = BorderStyle.None;
 
             this.tpException.Controls.AddRange(new Control[] {
-                this.rtbExceptionDetails, this.pnlExceptionMethodInfo, this.pnlExceptionBanner
+                this.rtbExceptionDetails, this.pnlRootCauseAdvisor, this.pnlExceptionMethodInfo, this.pnlExceptionBanner
             });
 
             // 4. tpAnalytics
@@ -724,7 +869,95 @@ namespace PluginTraceLogProfiler.UI
             });
             this.tpAnalytics.Controls.Add(this.pnlAnalytics);
 
-            // 5. tpPurge
+            // 5. tpCompare (Execution Comparator)
+            this.tpCompare.Text = "⚖️ Execution Comparator (Diff)";
+            this.tpCompare.BackColor = Color.White;
+
+            this.pnlCompareHeader.Dock = DockStyle.Top;
+            this.pnlCompareHeader.Height = 42;
+            this.pnlCompareHeader.BackColor = Color.FromArgb(243, 246, 250);
+
+            this.lblCompareA.Text = "Baseline Run (A):";
+            this.lblCompareA.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            this.lblCompareA.Location = new Point(12, 12);
+            this.lblCompareA.Size = new Size(110, 20);
+
+            this.cbCompareA.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.cbCompareA.Location = new Point(125, 9);
+            this.cbCompareA.Size = new Size(320, 23);
+
+            this.lblCompareB.Text = "Compare Run (B):";
+            this.lblCompareB.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            this.lblCompareB.Location = new Point(460, 12);
+            this.lblCompareB.Size = new Size(110, 20);
+
+            this.cbCompareB.DropDownStyle = ComboBoxStyle.DropDownList;
+            this.cbCompareB.Location = new Point(575, 9);
+            this.cbCompareB.Size = new Size(320, 23);
+
+            this.btnRunCompare.Text = "⚖️ Compare Executions";
+            this.btnRunCompare.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            this.btnRunCompare.Location = new Point(910, 8);
+            this.btnRunCompare.Size = new Size(170, 26);
+
+            this.pnlCompareHeader.Controls.AddRange(new Control[] {
+                this.lblCompareA, this.cbCompareA, this.lblCompareB, this.cbCompareB, this.btnRunCompare
+            });
+
+            this.pnlCompareMetrics.Dock = DockStyle.Top;
+            this.pnlCompareMetrics.Height = 40;
+            this.pnlCompareMetrics.BackColor = Color.FromArgb(248, 250, 252);
+
+            this.lblCompareDelta.Text = "Select two execution logs and click 'Compare Executions' to view performance delta and message diff.";
+            this.lblCompareDelta.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            this.lblCompareDelta.ForeColor = Color.FromArgb(30, 41, 59);
+            this.lblCompareDelta.Location = new Point(15, 10);
+            this.lblCompareDelta.Size = new Size(600, 20);
+
+            this.lblCompareDetails.Text = "";
+            this.lblCompareDetails.Location = new Point(620, 10);
+            this.lblCompareDetails.Size = new Size(600, 20);
+
+            this.pnlCompareMetrics.Controls.AddRange(new Control[] { this.lblCompareDelta, this.lblCompareDetails });
+
+            this.splitCompare.Dock = DockStyle.Fill;
+            this.splitCompare.Orientation = Orientation.Vertical;
+
+            this.lblTitleA.Dock = DockStyle.Top;
+            this.lblTitleA.Height = 25;
+            this.lblTitleA.Text = "Run A (Baseline) - Trace Output";
+            this.lblTitleA.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            this.lblTitleA.BackColor = Color.FromArgb(238, 242, 246);
+            this.lblTitleA.Padding = new Padding(8, 4, 0, 0);
+
+            this.rtbCompareA.Dock = DockStyle.Fill;
+            this.rtbCompareA.Font = new Font("Consolas", 9.5F);
+            this.rtbCompareA.ReadOnly = true;
+            this.rtbCompareA.BackColor = Color.FromArgb(253, 253, 254);
+            this.rtbCompareA.BorderStyle = BorderStyle.None;
+
+            this.splitCompare.Panel1.Controls.AddRange(new Control[] { this.rtbCompareA, this.lblTitleA });
+
+            this.lblTitleB.Dock = DockStyle.Top;
+            this.lblTitleB.Height = 25;
+            this.lblTitleB.Text = "Run B (Target) - Trace Output";
+            this.lblTitleB.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            this.lblTitleB.BackColor = Color.FromArgb(238, 242, 246);
+            this.lblTitleB.Padding = new Padding(8, 4, 0, 0);
+
+            this.rtbCompareB.Dock = DockStyle.Fill;
+            this.rtbCompareB.Font = new Font("Consolas", 9.5F);
+            this.rtbCompareB.ReadOnly = true;
+            this.rtbCompareB.BackColor = Color.FromArgb(253, 253, 254);
+            this.rtbCompareB.BorderStyle = BorderStyle.None;
+
+            this.splitCompare.Panel2.Controls.AddRange(new Control[] { this.rtbCompareB, this.lblTitleB });
+
+            this.tpCompare.Controls.AddRange(new Control[] {
+                this.splitCompare, this.pnlCompareMetrics, this.pnlCompareHeader
+            });
+
+            // 6. tpPurge
             this.tpPurge.Text = "🧹 Storage Footprint & Purge Wizard";
             this.tpPurge.BackColor = Color.White;
 
@@ -792,7 +1025,7 @@ namespace PluginTraceLogProfiler.UI
             this.statusStrip.Items.AddRange(new ToolStripItem[] { this.tslStatus, this.tspbProgress });
             this.statusStrip.Location = new Point(0, 700);
             this.statusStrip.Name = "statusStrip";
-            this.statusStrip.Size = new Size(1280, 22);
+            this.statusStrip.Size = new Size(1360, 22);
 
             this.tslStatus.Text = "Ready. Connect to a Dataverse environment to view and profile plugin trace logs.";
             this.tslStatus.Spring = true;
@@ -806,7 +1039,7 @@ namespace PluginTraceLogProfiler.UI
             this.Controls.Add(this.pnlHeader);
             this.Controls.Add(this.toolStripMain);
             this.Controls.Add(this.statusStrip);
-            this.Size = new Size(1280, 722);
+            this.Size = new Size(1360, 722);
 
             this.Load += new EventHandler(this.Control_Load);
 
@@ -820,7 +1053,12 @@ namespace PluginTraceLogProfiler.UI
             this.tpMessageBlock.ResumeLayout(false);
             this.tpException.ResumeLayout(false);
             this.tpAnalytics.ResumeLayout(false);
+            this.tpCompare.ResumeLayout(false);
             this.tpPurge.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.splitCompare)).EndInit();
+            this.splitCompare.Panel1.ResumeLayout(false);
+            this.splitCompare.Panel2.ResumeLayout(false);
+            this.splitCompare.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
         }

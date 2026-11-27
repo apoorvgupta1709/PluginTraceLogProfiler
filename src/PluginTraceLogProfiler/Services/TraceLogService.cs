@@ -157,7 +157,8 @@ namespace PluginTraceLogProfiler.Services
                     "correlationid",
                     "messageblock",
                     "exceptiondetails",
-                    "operationtype"
+                    "operationtype",
+                    "profile"
                 ),
                 TopCount = filter.TopLimit > 0 ? filter.TopLimit : 500
             };
@@ -244,6 +245,7 @@ namespace PluginTraceLogProfiler.Services
                     CorrelationId = ent.GetAttributeValue<Guid>("correlationid"),
                     MessageBlock = ent.GetAttributeValue<string>("messageblock") ?? string.Empty,
                     ExceptionDetails = ent.GetAttributeValue<string>("exceptiondetails") ?? string.Empty,
+                    Profile = ent.GetAttributeValue<string>("profile") ?? string.Empty,
                     OperationTypeCode = ent.Contains("operationtype") && ent["operationtype"] is OptionSetValue oOpt ? oOpt.Value : 1
                 };
 
@@ -304,6 +306,24 @@ namespace PluginTraceLogProfiler.Services
             foreach (var g in grouped)
             {
                 var sortedSteps = g.OrderBy(s => s.StartTime).ThenBy(s => s.Depth).ThenBy(s => s.StageCode).ToList();
+
+                // Recursion and infinite loop detection
+                var stepGroups = sortedSteps.GroupBy(s => s.TypeName + "|" + s.MessageName)
+                                            .ToDictionary(x => x.Key, x => x.Count());
+
+                foreach (var step in sortedSteps)
+                {
+                    var key = step.TypeName + "|" + step.MessageName;
+                    if (stepGroups.TryGetValue(key, out int count))
+                    {
+                        step.RepeatCountInTransaction = count;
+                        if (count >= 2 || step.Depth >= 3)
+                        {
+                            step.IsRecursiveLoop = true;
+                        }
+                    }
+                }
+
                 var first = sortedSteps.FirstOrDefault();
                 var last = sortedSteps.LastOrDefault();
 
@@ -501,6 +521,181 @@ namespace PluginTraceLogProfiler.Services
 
             progressCallback?.Invoke($"Successfully purged {deleted} trace logs.", 100);
             return deleted;
+        }
+
+        public static RootCauseFixAdvice AnalyzeRootCause(string rawException, int durationMs)
+        {
+            var advice = new RootCauseFixAdvice();
+
+            if (string.IsNullOrWhiteSpace(rawException))
+            {
+                advice.Category = "Success / No Error";
+                advice.Severity = "Info";
+                advice.Summary = "Execution finished without unhandled exceptions.";
+                return advice;
+            }
+
+            var lower = rawException.ToLowerInvariant();
+
+            // 1. Missing Security Privilege
+            var privMatch = Regex.Match(rawException, @"(prv[A-Za-z0-9_]+)", RegexOptions.IgnoreCase);
+            if (privMatch.Success || lower.Contains("principal user is missing") || lower.Contains("sec.accesscheck"))
+            {
+                advice.Category = "Missing Security Privilege";
+                advice.Severity = "Critical";
+                string privName = privMatch.Success ? privMatch.Groups[1].Value : "Unknown Privilege";
+                advice.Summary = $"The executing user or service principal lacks required privilege: '{privName}'.";
+                advice.KeyParameters["Missing Privilege"] = privName;
+
+                var userGuidMatch = Regex.Match(rawException, @"(?:user\s*(?:with\s*id)?|systemuser(?:id)?|Caller)\s*[:=]?\s*([0-9a-fA-F\-]{36})", RegexOptions.IgnoreCase);
+                if (userGuidMatch.Success)
+                {
+                    advice.KeyParameters["User GUID"] = userGuidMatch.Groups[1].Value;
+                }
+
+                advice.ActionableFixSteps.Add($"1. Open Power Platform Admin Center -> Security Roles.");
+                advice.ActionableFixSteps.Add($"2. Grant '{privName}' (User/BU/Parent-Child/Org level) to the user's role.");
+                advice.ActionableFixSteps.Add($"3. If this plugin runs under Impersonation (Calling User), verify whether the step should execute as 'SYSTEM' or a dedicated Integration User.");
+                advice.ActionableFixSteps.Add($"4. Verify whether the user's Business Unit has access to the target record hierarchy.");
+                return advice;
+            }
+
+            // 2. Sandbox 120s Timeout
+            if (durationMs >= 115000 || lower.Contains("timeout expired") || lower.Contains("timeoutexception") || lower.Contains("execution timeout"))
+            {
+                advice.Category = "Sandbox Execution Timeout (>120s)";
+                advice.Severity = "Critical";
+                advice.Summary = $"Plugin exceeded the hard 120-second synchronous Dataverse sandbox execution limit (Recorded duration: {durationMs} ms).";
+                advice.ActionableFixSteps.Add("1. Convert the SDK message processing step from Synchronous (Mode 0) to Asynchronous (Mode 1).");
+                advice.ActionableFixSteps.Add("2. Optimize FetchXML / QueryExpression by filtering on indexed attributes and reducing TopCount.");
+                advice.ActionableFixSteps.Add("3. If calling external HTTP endpoints, inspect external API response times and add a client timeout (e.g. 10s).");
+                advice.ActionableFixSteps.Add("4. Offload heavy batch processing to Power Automate cloud flows or Azure Service Bus.");
+                return advice;
+            }
+
+            // 3. Concurrency Conflict / RowVersion Mismatch
+            if (lower.Contains("concurrency") || lower.Contains("rowversion") || lower.Contains("0x80040237") || lower.Contains("version of the existing record doesn't match"))
+            {
+                advice.Category = "Optimistic Concurrency Conflict";
+                advice.Severity = "High";
+                advice.Summary = "Another transaction modified this record concurrently while the plugin was executing.";
+                advice.ActionableFixSteps.Add("1. Wrap the update logic in a retry loop with exponential backoff (e.g. 100ms, 250ms, 500ms).");
+                advice.ActionableFixSteps.Add("2. In Pre-Operation steps, modify fields on context.InputParameters[\"Target\"] directly rather than calling service.Update().");
+                advice.ActionableFixSteps.Add("3. Avoid updating parent records synchronously inside child record loops.");
+                return advice;
+            }
+
+            // 4. Infinite Loop / Recursion Depth Exceeded
+            if (lower.Contains("maximum execution depth") || lower.Contains("depth.*exceeded") || lower.Contains("infinite loop"))
+            {
+                advice.Category = "Infinite Recursion Loop";
+                advice.Severity = "Critical";
+                advice.Summary = "Plugin execution entered an infinite recursive loop and was terminated by Dataverse when Depth reached limit.";
+                advice.ActionableFixSteps.Add("1. Add a depth guard check at the start of Execute(): 'if (context.Depth > 1) return;'.");
+                advice.ActionableFixSteps.Add("2. Set 'Filtering Attributes' on the plugin step registration so updates to unrelated fields do not re-trigger it.");
+                advice.ActionableFixSteps.Add("3. Ensure the plugin does not issue a service.Update() on the same entity and attribute it listens to.");
+                return advice;
+            }
+
+            // 5. NullReferenceException / KeyNotFoundException
+            if (lower.Contains("nullreferenceexception") || lower.Contains("keynotfoundexception") || lower.Contains("object reference not set"))
+            {
+                advice.Category = "Missing Attribute / Null Reference";
+                advice.Severity = "High";
+                advice.Summary = "Plugin attempted to access an attribute or object reference that is null or not present in context.";
+                advice.ActionableFixSteps.Add("1. Register a Pre-Image on the step so attributes not included in the Update payload are populated.");
+                advice.ActionableFixSteps.Add("2. Replace entity[\"field\"] with 'entity.GetAttributeValue<T>(\"field\")' or 'entity.Contains(\"field\")'.");
+                advice.ActionableFixSteps.Add("3. Inspect the failing line number in the Demangled Call Stack above to pinpoint the exact variable.");
+                return advice;
+            }
+
+            // 6. Record Not Found / Invalid GUID
+            if (lower.Contains("does not exist") || lower.Contains("not found") || lower.Contains("0x80040217"))
+            {
+                advice.Category = "Record Not Found";
+                advice.Severity = "High";
+                advice.Summary = "Plugin attempted to retrieve or link to a record GUID that does not exist or was deleted.";
+                advice.ActionableFixSteps.Add("1. Verify that lookup EntityReferences are valid before calling service.Retrieve().");
+                advice.ActionableFixSteps.Add("2. Check whether a cascading delete or parallel process removed the related record.");
+                return advice;
+            }
+
+            // Default
+            advice.Category = "Unhandled Application Exception";
+            advice.Severity = "Warning";
+            advice.Summary = "An unhandled exception was thrown by custom plugin code.";
+            advice.ActionableFixSteps.Add("1. Review the demangled exception message and call stack frame to locate the failing method.");
+            advice.ActionableFixSteps.Add("2. Use the 'Export Replay Profile' button to replay and debug this exact execution in Visual Studio.");
+            return advice;
+        }
+
+        public static ExecutionComparisonResult CompareExecutions(PluginTraceLogItem logA, PluginTraceLogItem logB)
+        {
+            var result = new ExecutionComparisonResult
+            {
+                ItemA = logA,
+                ItemB = logB
+            };
+
+            var linesA = (logA.MessageBlock ?? "").Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
+            var linesB = (logB.MessageBlock ?? "").Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
+
+            int maxLines = Math.Max(linesA.Length, linesB.Length);
+            for (int i = 0; i < maxLines; i++)
+            {
+                string a = i < linesA.Length ? linesA[i] : "";
+                string b = i < linesB.Length ? linesB[i] : "";
+
+                if (a == b)
+                {
+                    result.DiffLines.Add(new DiffLine { LineA = a, LineB = b, Type = DiffLineType.Unchanged });
+                }
+                else
+                {
+                    result.DiffLines.Add(new DiffLine { LineA = a, LineB = b, Type = DiffLineType.Added });
+                }
+            }
+
+            return result;
+        }
+
+        public static int GetOrganizationTraceLevel(IOrganizationService service)
+        {
+            try
+            {
+                var q = new QueryExpression("organization")
+                {
+                    ColumnSet = new ColumnSet("plugintraceopt"),
+                    TopCount = 1
+                };
+                var res = service.RetrieveMultiple(q);
+                if (res.Entities.Count > 0 && res.Entities[0].Contains("plugintraceopt"))
+                {
+                    return res.Entities[0].GetAttributeValue<OptionSetValue>("plugintraceopt")?.Value ?? 0;
+                }
+            }
+            catch { }
+            return 0; // 0 = Off, 1 = Exception, 2 = All
+        }
+
+        public static void SetOrganizationTraceLevel(IOrganizationService service, int level)
+        {
+            try
+            {
+                var q = new QueryExpression("organization")
+                {
+                    ColumnSet = new ColumnSet("organizationid"),
+                    TopCount = 1
+                };
+                var res = service.RetrieveMultiple(q);
+                if (res.Entities.Count > 0)
+                {
+                    var org = new Entity("organization", res.Entities[0].Id);
+                    org["plugintraceopt"] = new OptionSetValue(level);
+                    service.Update(org);
+                }
+            }
+            catch { }
         }
     }
 }

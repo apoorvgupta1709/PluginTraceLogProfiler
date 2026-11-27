@@ -215,6 +215,15 @@ namespace PluginTraceLogProfiler.UI
                     if (shortName.Length > 24) shortName = shortName.Substring(0, 22) + "...";
                     g.DrawString(shortName, nameFont, nameBrush, pillX + pillWidth + 8, y + 5);
 
+                    if (step.IsRecursiveLoop)
+                    {
+                        using var loopBrush = new SolidBrush(Color.FromArgb(217, 119, 6));
+                        using var loopFont = new Font("Segoe UI", 7.5F, FontStyle.Bold);
+                        string loopTag = step.RepeatCountInTransaction >= 2 ? $"🔁 x{step.RepeatCountInTransaction}" : $"🔁 Depth {step.Depth}";
+                        var nameWidth = g.MeasureString(shortName, nameFont).Width;
+                        g.DrawString(loopTag, loopFont, loopBrush, pillX + pillWidth + 12 + nameWidth, y + 5);
+                    }
+
                     string subInfo = $"{step.MessageName} on {step.PrimaryEntity} | {step.DurationMs} ms | Depth: {step.Depth}";
                     g.DrawString(subInfo, subFont, subBrush, pillX + pillWidth + 8, y + 20);
                 }

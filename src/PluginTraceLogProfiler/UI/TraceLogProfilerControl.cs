@@ -25,6 +25,7 @@ namespace PluginTraceLogProfiler.UI
         private PluginTraceLogItem? _selectedLog;
         private bool _isLoadingMetadata;
         private bool _isLiveStreaming;
+        private bool _suppressTraceOptEvent;
         private int _msgSearchIndex = 0;
 
         public string RepositoryName => "PluginTraceLogProfiler";
@@ -194,6 +195,11 @@ namespace PluginTraceLogProfiler.UI
                     e.CellStyle.ForeColor = Color.FromArgb(220, 53, 69);
                     e.CellStyle.Font = new Font(dgvLogs.Font, FontStyle.Bold);
                 }
+                else if (item.IsRecursiveLoop)
+                {
+                    e.CellStyle.ForeColor = Color.FromArgb(180, 83, 9);
+                    e.CellStyle.Font = new Font(dgvLogs.Font, FontStyle.Bold);
+                }
                 else if (item.IsSlow)
                 {
                     e.CellStyle.ForeColor = Color.FromArgb(217, 119, 6);
@@ -216,6 +222,14 @@ namespace PluginTraceLogProfiler.UI
                     e.CellStyle.ForeColor = Color.FromArgb(217, 119, 6);
                 }
             }
+            else if (dgvLogs.Columns[e.ColumnIndex].Name == "colDepth")
+            {
+                if (item.Depth >= 3)
+                {
+                    e.CellStyle.ForeColor = Color.FromArgb(180, 83, 9);
+                    e.CellStyle.Font = new Font(dgvLogs.Font, FontStyle.Bold);
+                }
+            }
         }
 
         private void WireEvents()
@@ -224,10 +238,16 @@ namespace PluginTraceLogProfiler.UI
             tsbLiveStream.Click += (s, e) => ToggleLiveStream();
             tsbCorrelationFilter.Click += (s, e) => FilterByCurrentCorrelation();
             tsbClearFilters.Click += (s, e) => ResetFilters();
+            tsbCompare.Click += (s, e) => OpenComparatorTab();
+            tsbExportProfile.Click += (s, e) => ExportReplayProfile();
+            btnExportProfileException.Click += (s, e) => ExportReplayProfile();
             tsbBulkPurge.Click += (s, e) => tcDetails.SelectedTab = tpPurge;
             tsbExportReport.Click += (s, e) => ExportAuditReport();
             tsbSponsor.Click += (s, e) => OpenSponsorPage();
             tsbClose.Click += (s, e) => CloseTool();
+
+            btnRunCompare.Click += (s, e) => RunExecutionComparison();
+            tscbTraceOpt.SelectedIndexChanged += (s, e) => HandleTraceOptChanged();
 
             btnCopyCorrelation.Click += (s, e) => CopyToClipboard(lblWaterfallTitle.Tag?.ToString() ?? "");
             btnCopyMessage.Click += (s, e) => CopyToClipboard(rtbMessageBlock.Text);
@@ -262,7 +282,8 @@ namespace PluginTraceLogProfiler.UI
                     var meta = TraceLogService.RetrieveFilterMetadata(Service);
                     var filter = BuildFilterFromInputs();
                     var logs = TraceLogService.QueryTraceLogs(Service, filter, meta.StepStages);
-                    args.Result = new Tuple<object, List<PluginTraceLogItem>>(meta, logs);
+                    int traceLevel = TraceLogService.GetOrganizationTraceLevel(Service);
+                    args.Result = new Tuple<object, List<PluginTraceLogItem>, int>(meta, logs, traceLevel);
                 },
                 PostWorkCallBack = (args) =>
                 {
@@ -276,7 +297,7 @@ namespace PluginTraceLogProfiler.UI
                         return;
                     }
 
-                    if (args.Result is Tuple<object, List<PluginTraceLogItem>> res)
+                    if (args.Result is Tuple<object, List<PluginTraceLogItem>, int> res)
                     {
                         var (assemblies, types, steps, entities, stepStages) = ((List<AssemblyDropdownItem>, List<PluginTypeDropdownItem>, List<StepDropdownItem>, List<EntityDropdownItem>, Dictionary<Guid, int>))res.Item1;
                         _stepStageMap = stepStages ?? new Dictionary<Guid, int>();
@@ -292,6 +313,16 @@ namespace PluginTraceLogProfiler.UI
                         cbEntities.Items.Clear();
                         foreach (var ent in entities) cbEntities.Items.Add(ent);
                         if (cbEntities.Items.Count > 0) cbEntities.SelectedIndex = 0;
+
+                        // Org trace setting (0 = Off, 1 = Exception, 2 = All)
+                        _suppressTraceOptEvent = true;
+                        tscbTraceOpt.SelectedIndex = res.Item3 switch
+                        {
+                            2 => 0, // All
+                            1 => 1, // Exception
+                            _ => 2  // Off
+                        };
+                        _suppressTraceOptEvent = false;
 
                         UpdateLogsView(res.Item2);
                         SetStatusMessage($"Loaded {res.Item2.Count} trace logs.");
@@ -455,6 +486,10 @@ namespace PluginTraceLogProfiler.UI
 
             lblKpiTotalVal.Text = stats.TotalLogs.ToString("N0");
             lblKpiExceptionsVal.Text = stats.ExceptionCount.ToString("N0");
+
+            int loopCount = _currentLogs.Count(l => l.IsRecursiveLoop);
+            lblKpiLoopsVal.Text = loopCount.ToString("N0");
+
             lblKpiSlowVal.Text = stats.SlowCount.ToString("N0");
             lblKpiAvgLatencyVal.Text = $"{stats.AvgDurationMs:F0} ms (P95: {stats.P95DurationMs} ms)";
             lblKpiStorageVal.Text = stats.FormattedStorageSize;
@@ -503,13 +538,25 @@ namespace PluginTraceLogProfiler.UI
 
             lblWaterfallTitle.Text = $"Transaction Correlation: {item.CorrelationId}  |  {group.Steps.Count} Steps  |  Total: {group.TotalDurationMs} ms";
             lblWaterfallTitle.Tag = item.CorrelationId.ToString();
+
+            if (group.HasHighRecursionRisk)
+            {
+                lblWaterfallRecursionBadge.Text = group.RecursionWarning;
+                lblWaterfallRecursionBadge.Visible = true;
+            }
+            else
+            {
+                lblWaterfallRecursionBadge.Text = "";
+                lblWaterfallRecursionBadge.Visible = false;
+            }
+
             pnlWaterfallCanvas.SetTransaction(group);
             pnlWaterfallCanvas.SelectStep(item);
 
             // 2. Message Block with syntax coloring
             RenderMessageBlock(item.MessageBlock);
 
-            // 3. Exception details
+            // 3. Exception details & Root Cause Fix Advisor
             RenderExceptionDetails(item.ExceptionDetails);
         }
 
@@ -563,6 +610,13 @@ namespace PluginTraceLogProfiler.UI
                 lblExceptionMessage.Text = "This execution step completed without throwing unhandled exceptions.";
                 lblFailingMethod.Text = "Failing Method: N/A";
                 lblFailingLine.Text = "Source Line: N/A";
+
+                lblAdvisorHeader.Text = "💡 Fix Advisor: Status Healthy";
+                lblAdvisorHeader.ForeColor = Color.FromArgb(22, 101, 52);
+                lblAdvisorSummary.Text = "Plugin execution completed successfully with no runtime errors.";
+                rtbAdvisorSteps.Clear();
+                rtbAdvisorSteps.AppendText("• No action required. Performance benchmark is healthy.");
+
                 rtbExceptionDetails.Clear();
                 rtbExceptionDetails.AppendText("// Execution Succeeded. No exception stack trace recorded.");
                 return;
@@ -578,6 +632,23 @@ namespace PluginTraceLogProfiler.UI
 
             lblFailingMethod.Text = string.IsNullOrEmpty(decoded.FailingMethod) ? "Failing Method: Stack trace unmapped" : $"Failing: {decoded.FailingClass}.{decoded.FailingMethod}";
             lblFailingLine.Text = string.IsNullOrEmpty(decoded.LineNumber) ? "Source Line: Release binary" : $"Line: {decoded.LineNumber} ({Path.GetFileName(decoded.SourceFile)})";
+
+            // Root Cause & Actionable Fix Advisor
+            var advice = TraceLogService.AnalyzeRootCause(rawException, _selectedLog?.DurationMs ?? 0);
+            lblAdvisorHeader.Text = $"💡 Instant Root Cause & Fix Advisor [{advice.Category} - {advice.Severity} Priority]:";
+            lblAdvisorHeader.ForeColor = advice.Severity == "Critical" ? Color.FromArgb(185, 28, 28) : Color.FromArgb(180, 83, 9);
+            lblAdvisorSummary.Text = advice.Summary;
+
+            rtbAdvisorSteps.Clear();
+            if (advice.ActionableFixSteps.Count > 0)
+            {
+                foreach (var step in advice.ActionableFixSteps)
+                {
+                    rtbAdvisorSteps.SelectionColor = Color.FromArgb(30, 41, 59);
+                    rtbAdvisorSteps.SelectionFont = new Font("Segoe UI", 9F, FontStyle.Regular);
+                    rtbAdvisorSteps.AppendText($"{step}\n");
+                }
+            }
 
             rtbExceptionDetails.Clear();
             var sb = new StringBuilder();
@@ -892,6 +963,170 @@ namespace PluginTraceLogProfiler.UI
         {
             tslStatus.Text = message;
             SendMessageToStatusBar?.Invoke(this, new StatusBarMessageEventArgs(message));
+        }
+
+        private void OpenComparatorTab()
+        {
+            tcDetails.SelectedTab = tpCompare;
+            PopulateComparatorDropdowns();
+        }
+
+        private void PopulateComparatorDropdowns()
+        {
+            cbCompareA.Items.Clear();
+            cbCompareB.Items.Clear();
+
+            foreach (var log in _currentLogs)
+            {
+                string label = $"{log.StartTime:HH:mm:ss} - {log.ShortTypeName} ({log.MessageName} on {log.PrimaryEntity}) - {log.DurationMs}ms {(log.HasException ? "[FAIL]" : "")}";
+                cbCompareA.Items.Add(new KeyValuePair<string, PluginTraceLogItem>(label, log));
+                cbCompareB.Items.Add(new KeyValuePair<string, PluginTraceLogItem>(label, log));
+            }
+
+            cbCompareA.DisplayMember = "Key";
+            cbCompareA.ValueMember = "Value";
+            cbCompareB.DisplayMember = "Key";
+            cbCompareB.ValueMember = "Value";
+
+            if (cbCompareA.Items.Count > 0) cbCompareA.SelectedIndex = 0;
+            if (cbCompareB.Items.Count > 1) cbCompareB.SelectedIndex = 1;
+            else if (cbCompareB.Items.Count > 0) cbCompareB.SelectedIndex = 0;
+        }
+
+        private void RunExecutionComparison()
+        {
+            if (cbCompareA.SelectedItem is KeyValuePair<string, PluginTraceLogItem> pairA &&
+                cbCompareB.SelectedItem is KeyValuePair<string, PluginTraceLogItem> pairB)
+            {
+                var logA = pairA.Value;
+                var logB = pairB.Value;
+                var comp = TraceLogService.CompareExecutions(logA, logB);
+
+                int deltaMs = comp.DurationDeltaMs;
+                string sign = deltaMs >= 0 ? "+" : "";
+                lblCompareDelta.Text = $"Duration Delta: {sign}{deltaMs:N0} ms ({sign}{comp.DurationDeltaPercent:F1}%)";
+                lblCompareDelta.ForeColor = deltaMs > 500 ? Color.FromArgb(220, 53, 69) : Color.FromArgb(25, 135, 84);
+
+                lblCompareDetails.Text = $"Run A: {logA.DurationMs} ms | Run B: {logB.DurationMs} ms | Stage: {logA.StageName} -> {logB.StageName} | Depth: {logA.Depth} -> {logB.Depth}";
+
+                lblTitleA.Text = $"Run A (Baseline): {logA.ShortTypeName} - {logA.DurationMs} ms ({logA.Status})";
+                lblTitleB.Text = $"Run B (Target): {logB.ShortTypeName} - {logB.DurationMs} ms ({logB.Status})";
+
+                rtbCompareA.Text = logA.MessageBlock;
+                rtbCompareB.Text = logB.MessageBlock;
+
+                HighlightWordInRichText(rtbCompareA, "[ERROR]", Color.Red);
+                HighlightWordInRichText(rtbCompareB, "[ERROR]", Color.Red);
+                HighlightWordInRichText(rtbCompareA, "[WARN]", Color.DarkOrange);
+                HighlightWordInRichText(rtbCompareB, "[WARN]", Color.DarkOrange);
+            }
+        }
+
+        private void HighlightWordInRichText(RichTextBox rtb, string word, Color color)
+        {
+            int index = 0;
+            while ((index = rtb.Find(word, index, RichTextBoxFinds.None)) != -1)
+            {
+                rtb.SelectionStart = index;
+                rtb.SelectionLength = word.Length;
+                rtb.SelectionColor = color;
+                rtb.SelectionFont = new Font(rtb.Font, FontStyle.Bold);
+                index += word.Length;
+            }
+        }
+
+        private void ExportReplayProfile()
+        {
+            if (_selectedLog == null)
+            {
+                MessageBox.Show("Please select a plugin trace log entry first to export its replay profile.", "No Log Selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "Profiler XML File (*.xml)|*.xml|JSON Diagnostic Context (*.json)|*.json",
+                FileName = $"PluginProfile_{_selectedLog.ShortTypeName}_{DateTime.Now:yyyyMMdd_HHmmss}.xml"
+            };
+
+            if (sfd.ShowDialog() == DialogResult.OK)
+            {
+                try
+                {
+                    if (_selectedLog.HasProfile)
+                    {
+                        File.WriteAllText(sfd.FileName, _selectedLog.Profile);
+                        MessageBox.Show($"Profiler replay profile exported successfully to:\n{sfd.FileName}\n\nYou can load this file directly in the Plugin Registration Tool (Debug -> Replay Execution Profile) or Visual Studio Plugin Profiler to hit live breakpoints!", "Profile Exported", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        var sb = new StringBuilder();
+                        sb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+                        sb.AppendLine("<PluginExecutionContext>");
+                        sb.AppendLine($"  <PluginType>{_selectedLog.TypeName}</PluginType>");
+                        sb.AppendLine($"  <PrimaryEntity>{_selectedLog.PrimaryEntity}</PrimaryEntity>");
+                        sb.AppendLine($"  <MessageName>{_selectedLog.MessageName}</MessageName>");
+                        sb.AppendLine($"  <Stage>{_selectedLog.StageCode}</Stage>");
+                        sb.AppendLine($"  <Mode>{_selectedLog.ModeCode}</Mode>");
+                        sb.AppendLine($"  <Depth>{_selectedLog.Depth}</Depth>");
+                        sb.AppendLine($"  <DurationMs>{_selectedLog.DurationMs}</DurationMs>");
+                        sb.AppendLine($"  <CorrelationId>{_selectedLog.CorrelationId}</CorrelationId>");
+                        sb.AppendLine($"  <ExecutedAt>{_selectedLog.StartTime:O}</ExecutedAt>");
+                        sb.AppendLine($"  <ExceptionDetails><![CDATA[{_selectedLog.ExceptionDetails}]]></ExceptionDetails>");
+                        sb.AppendLine($"  <MessageBlock><![CDATA[{_selectedLog.MessageBlock}]]></MessageBlock>");
+                        sb.AppendLine("</PluginExecutionContext>");
+
+                        File.WriteAllText(sfd.FileName, sb.ToString());
+                        MessageBox.Show($"Diagnostic Replay Profile exported successfully to:\n{sfd.FileName}\n\nNote: Live PRT binary profile was not captured for this execution (profiler was not attached during run). The exported file contains complete reproduction context, parameters, and trace logs.", "Diagnostic Context Exported", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to export profile: {ex.Message}", "Export Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private void HandleTraceOptChanged()
+        {
+            if (_suppressTraceOptEvent || Service == null) return;
+
+            int selectedLevel = tscbTraceOpt.SelectedIndex switch
+            {
+                0 => 2, // All
+                1 => 1, // Exception only
+                _ => 0  // Off
+            };
+
+            string levelName = selectedLevel switch
+            {
+                2 => "All (Everything Logged)",
+                1 => "Exceptions Only",
+                _ => "Off (Disabled)"
+            };
+
+            SetStatusMessage($"Updating Dataverse Plugin Tracing setting to: {levelName}...");
+
+            WorkAsync(new WorkAsyncInfo
+            {
+                Message = $"Updating Org Trace Setting to {levelName}...",
+                Work = (worker, args) =>
+                {
+                    TraceLogService.SetOrganizationTraceLevel(Service, selectedLevel);
+                },
+                PostWorkCallBack = (args) =>
+                {
+                    if (args.Error != null)
+                    {
+                        MessageBox.Show($"Failed to update trace setting: {args.Error.Message}", "Permission / Setting Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        SetStatusMessage("Failed to update org trace setting.");
+                    }
+                    else
+                    {
+                        SetStatusMessage($"Dataverse Plugin Tracing level updated to: {levelName} successfully.");
+                    }
+                }
+            });
         }
     }
 }

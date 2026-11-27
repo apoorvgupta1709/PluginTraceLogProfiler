@@ -36,6 +36,10 @@ namespace PluginTraceLogProfiler.Models
         public Guid CorrelationId { get; set; }
         public string MessageBlock { get; set; } = string.Empty;
         public string ExceptionDetails { get; set; } = string.Empty;
+        public string Profile { get; set; } = string.Empty;
+        public bool HasProfile => !string.IsNullOrWhiteSpace(Profile);
+        public bool IsRecursiveLoop { get; set; }
+        public int RepeatCountInTransaction { get; set; }
         public bool HasException => !string.IsNullOrWhiteSpace(ExceptionDetails);
         public bool IsSlow => DurationMs >= 2000;
         public int OperationTypeCode { get; set; }
@@ -46,6 +50,7 @@ namespace PluginTraceLogProfiler.Models
             get
             {
                 if (HasException) return "❌ Exception";
+                if (IsRecursiveLoop) return "🔁 Loop (Depth " + Depth + ")";
                 if (IsSlow) return "⚠️ Slow (>2s)";
                 return "✅ Success";
             }
@@ -61,12 +66,64 @@ namespace PluginTraceLogProfiler.Models
         public int LogCount => Steps.Count;
         public bool HasException => Steps.Any(s => s.HasException);
         public bool HasSlowStep => Steps.Any(s => s.IsSlow);
+        public int MaxDepth => Steps.Count > 0 ? Steps.Max(s => s.Depth) : 1;
+        public bool HasHighRecursionRisk => MaxDepth >= 3 || Steps.GroupBy(s => s.TypeName + "|" + s.MessageName).Any(g => g.Count() >= 2);
+        public string RecursionWarning
+        {
+            get
+            {
+                if (!HasHighRecursionRisk) return string.Empty;
+                var repeated = Steps.GroupBy(s => s.ShortTypeName + " " + s.MessageName)
+                                    .Where(g => g.Count() >= 2)
+                                    .OrderByDescending(g => g.Count())
+                                    .FirstOrDefault();
+
+                if (repeated != null)
+                {
+                    return $"⚠️ High Recursion Risk: Max Depth = {MaxDepth} | '{repeated.Key}' executed {repeated.Count()}x in 1 transaction!";
+                }
+                return $"⚠️ High Recursion Risk: Execution reached Depth {MaxDepth} (Dataverse max is 16).";
+            }
+        }
         public List<PluginTraceLogItem> Steps { get; set; } = new List<PluginTraceLogItem>();
 
         public override string ToString()
         {
             return $"Correlation: {CorrelationId} ({Steps.Count} steps, {TotalDurationMs} ms, {(HasException ? "Failed" : "Success")})";
         }
+    }
+
+    public class RootCauseFixAdvice
+    {
+        public string Category { get; set; } = "General";
+        public string Severity { get; set; } = "Warning";
+        public string Summary { get; set; } = string.Empty;
+        public List<string> ActionableFixSteps { get; set; } = new List<string>();
+        public Dictionary<string, string> KeyParameters { get; set; } = new Dictionary<string, string>();
+    }
+
+    public enum DiffLineType
+    {
+        Unchanged,
+        Added,
+        Removed,
+        Header
+    }
+
+    public class DiffLine
+    {
+        public string LineA { get; set; } = string.Empty;
+        public string LineB { get; set; } = string.Empty;
+        public DiffLineType Type { get; set; }
+    }
+
+    public class ExecutionComparisonResult
+    {
+        public PluginTraceLogItem ItemA { get; set; } = new PluginTraceLogItem();
+        public PluginTraceLogItem ItemB { get; set; } = new PluginTraceLogItem();
+        public int DurationDeltaMs => ItemB.DurationMs - ItemA.DurationMs;
+        public double DurationDeltaPercent => ItemA.DurationMs > 0 ? ((ItemB.DurationMs - ItemA.DurationMs) / (double)ItemA.DurationMs) * 100 : 0;
+        public List<DiffLine> DiffLines { get; set; } = new List<DiffLine>();
     }
 
     public class DecodedExceptionInfo

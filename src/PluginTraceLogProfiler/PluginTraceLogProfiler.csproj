@@ -14,15 +14,15 @@
     <!-- NuGet Package Metadata -->
     <IsPackable>true</IsPackable>
     <PackageId>PluginTraceLogProfiler</PackageId>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Title>Plugin Trace Log Viewer &amp; Profiler</Title>
     <Authors>Apoorv Gupta</Authors>
     <Company>Apoorv Gupta</Company>
-    <Description>High-performance Plugin Trace Log Viewer &amp; Real-time Execution Profiler for Microsoft Dataverse and Dynamics 365. Features Transaction Waterfall Timelines grouped by correlation ID, Live Log Streaming ('Tail -f' mode), Full-Text &amp; Regex search across message blocks, Exception Call Stack Demangler, latency percentiles (P50/P95/P99), and 1-click storage cleanup.</Description>
+    <Description>High-performance Plugin Trace Log Viewer &amp; Real-time Execution Profiler for Microsoft Dataverse and Dynamics 365. Features Transaction Waterfall Timelines grouped by correlation ID, Live Log Streaming ('Tail -f' mode), Full-Text &amp; Regex search across message blocks, Exception Call Stack Demangler, latency percentiles (P50/P95/P99), Infinite Loop &amp; Depth Recursion Detector, 1-Click Replay Profile Exporter, Root-Cause Fix Advisor, Execution Diff Comparator, and Storage Cleanup.</Description>
     <PackageProjectUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</PackageProjectUrl>
     <RepositoryUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</RepositoryUrl>
-    <PackageTags>XrmToolBox;XrmToolBoxPlugin;Plugin;Trace;Log;Profiler;Performance;Dataverse;Dynamics365;PowerApps;Waterfall;Diagnostics;ExceptionDemangler</PackageTags>
-    <PackageReleaseNotes>v1.0.1: Resolved Dataverse schema compatibility where stage is queried via pluginstepid and resolved against sdkmessageprocessingstep.</PackageReleaseNotes>
+    <PackageTags>XrmToolBox;XrmToolBoxPlugin;Plugin;Trace;Log;Profiler;Performance;Dataverse;Dynamics365;PowerApps;Waterfall;Diagnostics;ExceptionDemangler;RecursionDetector;ReplayProfiler;Comparator</PackageTags>
+    <PackageReleaseNotes>v1.0.2: Added Infinite Loop &amp; Depth Recursion Detector, 1-Click Profiler Replay XML Exporter for Visual Studio, Instant Root-Cause Fix Advisor for common Dataverse exceptions, Execution Comparator (Diff Fast vs Slow Run), and Live Org Tracing level switcher.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/apoorvgupta1709/PluginTraceLogProfiler/main/icon.png</PackageIconUrl>
