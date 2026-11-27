@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AssemblyName>PluginTraceLogProfiler</AssemblyName>
+    <RootNamespace>PluginTraceLogProfiler</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <!-- NuGet Package Metadata -->
+    <IsPackable>true</IsPackable>
+    <PackageId>PluginTraceLogProfiler</PackageId>
+    <Version>1.0.0</Version>
+    <Title>Plugin Trace Log Viewer &amp; Profiler</Title>
+    <Authors>Apoorv Gupta</Authors>
+    <Company>Apoorv Gupta</Company>
+    <Description>High-performance Plugin Trace Log Viewer &amp; Real-time Execution Profiler for Microsoft Dataverse and Dynamics 365. Features Transaction Waterfall Timelines grouped by correlation ID, Live Log Streaming ('Tail -f' mode), Full-Text &amp; Regex search across message blocks, Exception Call Stack Demangler, latency percentiles (P50/P95/P99), and 1-click storage cleanup.</Description>
+    <PackageProjectUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</RepositoryUrl>
+    <PackageTags>XrmToolBox;XrmToolBoxPlugin;Plugin;Trace;Log;Profiler;Performance;Dataverse;Dynamics365;PowerApps;Waterfall;Diagnostics;ExceptionDemangler</PackageTags>
+    <PackageReleaseNotes>Initial release of Plugin Trace Log Viewer &amp; Profiler: Transaction Waterfall Timeline across execution stages, Live Log Streaming auto-refresh, Full-text &amp; Regex search inside messageblock, Exception Call Stack Demangler with 1-click copy, Latency &amp; Timeout risk analysis, and Storage footprint cleanup.</PackageReleaseNotes>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageIconUrl>https://raw.githubusercontent.com/apoorvgupta1709/PluginTraceLogProfiler/main/icon.png</PackageIconUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!-- Place output inside lib\net48\Plugins for XrmToolBox Tool Library -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);AddPluginFilesToPackage</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="XrmToolBoxPackage" Version="1.2025.7.71" />
+    <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.7.63" />
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.2.59" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+
+  <!-- Package Icon and Readme -->
+  <ItemGroup>
+    <None Include="icon.png" Pack="true" PackagePath="" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <!-- Target to place the compiled DLL and PDB inside lib\net48\Plugins\ for XrmToolBox -->
+  <Target Name="AddPluginFilesToPackage">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(TargetPath)">
+        <PackagePath>lib\net48\Plugins</PackagePath>
+      </TfmSpecificPackageFile>
+      <TfmSpecificPackageFile Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')">
+        <PackagePath>lib\net48\Plugins</PackagePath>
+      </TfmSpecificPackageFile>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="DeployToXrmToolBox" AfterTargets="Build">
+    <PropertyGroup>
+      <XrmDownloadsDir>C:\Users\apoorv\Downloads\XrmToolbox</XrmDownloadsDir>
+      <XrmDownloadsPluginsDir>C:\Users\apoorv\Downloads\XrmToolbox\Plugins</XrmDownloadsPluginsDir>
+      <XrmAppDataPluginsDir>$(AppData)\MscrmTools\XrmToolBox\Plugins</XrmAppDataPluginsDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <DeployFiles Include="$(TargetPath)" />
+      <DeployFiles Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(XrmDownloadsDir)" ContinueOnError="true" />
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(XrmDownloadsPluginsDir)" ContinueOnError="true" />
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(XrmAppDataPluginsDir)" Condition="Exists('$(XrmAppDataPluginsDir)')" ContinueOnError="true" />
+  </Target>
+
+</Project>
