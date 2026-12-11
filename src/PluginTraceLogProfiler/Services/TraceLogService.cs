@@ -69,9 +69,11 @@ namespace PluginTraceLogProfiler.Services
                 var typeResults = service.RetrieveMultiple(queryType);
                 foreach (var t in typeResults.Entities)
                 {
+                    var asmRef = t.GetAttributeValue<EntityReference>("pluginassemblyid");
                     types.Add(new PluginTypeDropdownItem
                     {
                         TypeId = t.Id,
+                        AssemblyId = asmRef?.Id ?? Guid.Empty,
                         FullName = t.GetAttributeValue<string>("typename") ?? "Unknown",
                         FriendlyName = t.GetAttributeValue<string>("friendlyname") ?? ""
                     });
@@ -212,7 +214,27 @@ namespace PluginTraceLogProfiler.Services
 
             if (!string.IsNullOrWhiteSpace(filter.TypeNameFilter) && filter.TypeNameFilter != "[All Plugin Types]")
             {
-                query.Criteria.AddCondition("typename", ConditionOperator.Equal, filter.TypeNameFilter);
+                var typeFilter = filter.TypeNameFilter.Trim();
+                int openBracket = typeFilter.LastIndexOf('[');
+                int closeBracket = typeFilter.LastIndexOf(']');
+                if (openBracket >= 0 && closeBracket > openBracket)
+                {
+                    typeFilter = typeFilter.Substring(openBracket + 1, closeBracket - openBracket - 1).Trim();
+                }
+                else
+                {
+                    int openParen = typeFilter.LastIndexOf('(');
+                    int closeParen = typeFilter.LastIndexOf(')');
+                    if (openParen >= 0 && closeParen > openParen)
+                    {
+                        typeFilter = typeFilter.Substring(0, openParen).Trim();
+                    }
+                }
+                query.Criteria.AddCondition("typename", ConditionOperator.Equal, typeFilter);
+            }
+            else if (filter.AssemblyTypeNames != null && filter.AssemblyTypeNames.Count > 0)
+            {
+                query.Criteria.AddCondition("typename", ConditionOperator.In, filter.AssemblyTypeNames.Cast<object>().ToArray());
             }
 
             if (!string.IsNullOrWhiteSpace(filter.PrimaryEntityFilter) && filter.PrimaryEntityFilter != "[All Entities]")

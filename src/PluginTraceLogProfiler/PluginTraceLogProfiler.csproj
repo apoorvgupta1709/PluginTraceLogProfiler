@@ -14,7 +14,7 @@
     <!-- NuGet Package Metadata -->
     <IsPackable>true</IsPackable>
     <PackageId>PluginTraceLogProfiler</PackageId>
-    <Version>1.0.4</Version>
+    <Version>1.0.5</Version>
     <Title>Plugin Trace Log Viewer &amp; Profiler</Title>
     <Authors>Apoorv Gupta</Authors>
     <Company>Apoorv Gupta</Company>
@@ -22,7 +22,7 @@
     <PackageProjectUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</PackageProjectUrl>
     <RepositoryUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</RepositoryUrl>
     <PackageTags>XrmToolBox;XrmToolBoxPlugin;Plugin;Trace;Log;Profiler;Performance;Dataverse;Dynamics365;PowerApps;Waterfall;Diagnostics;ExceptionDemangler;RecursionDetector;ReplayProfiler;Comparator</PackageTags>
-    <PackageReleaseNotes>v1.0.4: Fixed Entity filter dropdown resolution, populated all Dataverse entities with display names, and added instant query on entity selection or Enter.</PackageReleaseNotes>
+    <PackageReleaseNotes>v1.0.5: Fixed Assembly and Plugin Type filtering &amp; display names, and ensured Sponsor / LinkedIn toolbar buttons never overflow.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIconUrl>https://raw.githubusercontent.com/apoorvgupta1709/PluginTraceLogProfiler/main/icon.png</PackageIconUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>

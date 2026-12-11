@@ -22,6 +22,7 @@ namespace PluginTraceLogProfiler.UI
         private List<PluginTraceLogItem> _currentLogs = new List<PluginTraceLogItem>();
         private List<CorrelationTransactionGroup> _transactionGroups = new List<CorrelationTransactionGroup>();
         private Dictionary<Guid, int> _stepStageMap = new Dictionary<Guid, int>();
+        private List<PluginTypeDropdownItem> _allPluginTypes = new List<PluginTypeDropdownItem>();
         private PluginTraceLogItem? _selectedLog;
         private bool _isLoadingMetadata;
         private bool _isLiveStreaming;
@@ -261,6 +262,29 @@ namespace PluginTraceLogProfiler.UI
             btnRunCompare.Click += (s, e) => RunExecutionComparison();
             tscbTraceOpt.SelectedIndexChanged += (s, e) => HandleTraceOptChanged();
 
+            cbAssemblies.SelectedIndexChanged += (s, e) =>
+            {
+                if (!_isLoadingMetadata && !_suppressFilterAutoQuery)
+                {
+                    FilterPluginTypesBySelectedAssembly();
+                    ExecuteQuery();
+                }
+            };
+            cbPluginTypes.SelectedIndexChanged += (s, e) =>
+            {
+                if (!_isLoadingMetadata && !_suppressFilterAutoQuery)
+                {
+                    ExecuteQuery();
+                }
+            };
+            cbPluginTypes.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    ExecuteQuery();
+                }
+            };
             cbEntities.SelectedIndexChanged += (s, e) =>
             {
                 if (!_isLoadingMetadata && !_suppressFilterAutoQuery)
@@ -333,12 +357,14 @@ namespace PluginTraceLogProfiler.UI
                         _suppressFilterAutoQuery = true;
                         try
                         {
+                            _allPluginTypes = types ?? new List<PluginTypeDropdownItem>();
+
                             cbAssemblies.Items.Clear();
                             foreach (var a in assemblies) cbAssemblies.Items.Add(a);
                             if (cbAssemblies.Items.Count > 0) cbAssemblies.SelectedIndex = 0;
 
                             cbPluginTypes.Items.Clear();
-                            foreach (var t in types) cbPluginTypes.Items.Add(t);
+                            foreach (var t in _allPluginTypes) cbPluginTypes.Items.Add(t);
                             if (cbPluginTypes.Items.Count > 0) cbPluginTypes.SelectedIndex = 0;
 
                             cbEntities.Items.Clear();
@@ -438,13 +464,17 @@ namespace PluginTraceLogProfiler.UI
             }
 
             // Assembly / Type
-            if (cbPluginTypes.SelectedItem is PluginTypeDropdownItem pType && pType.TypeId != Guid.Empty)
+            filter.TypeNameFilter = ResolvePluginTypeFilter();
+            if (string.IsNullOrEmpty(filter.TypeNameFilter) &&
+                cbAssemblies.SelectedItem is AssemblyDropdownItem asmItem &&
+                asmItem.AssemblyId != Guid.Empty)
             {
-                filter.TypeNameFilter = pType.FullName;
-            }
-            else if (!string.IsNullOrWhiteSpace(cbPluginTypes.Text) && cbPluginTypes.Text != "[All Plugin Types]")
-            {
-                filter.TypeNameFilter = cbPluginTypes.Text;
+                filter.AssemblyFilter = asmItem.Name;
+                filter.AssemblyTypeNames = _allPluginTypes
+                    .Where(t => t.TypeId != Guid.Empty && t.AssemblyId == asmItem.AssemblyId && !string.IsNullOrWhiteSpace(t.FullName))
+                    .Select(t => t.FullName)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
             }
 
             // Entity
@@ -844,6 +874,76 @@ namespace PluginTraceLogProfiler.UI
             });
         }
 
+        private void FilterPluginTypesBySelectedAssembly()
+        {
+            _suppressFilterAutoQuery = true;
+            try
+            {
+                Guid selectedAsmId = Guid.Empty;
+                if (cbAssemblies.SelectedItem is AssemblyDropdownItem asm)
+                {
+                    selectedAsmId = asm.AssemblyId;
+                }
+
+                cbPluginTypes.Items.Clear();
+                foreach (var t in _allPluginTypes)
+                {
+                    if (t.TypeId == Guid.Empty || selectedAsmId == Guid.Empty || t.AssemblyId == selectedAsmId)
+                    {
+                        cbPluginTypes.Items.Add(t);
+                    }
+                }
+                if (cbPluginTypes.Items.Count > 0) cbPluginTypes.SelectedIndex = 0;
+            }
+            finally
+            {
+                _suppressFilterAutoQuery = false;
+            }
+        }
+
+        private string ResolvePluginTypeFilter()
+        {
+            if (cbPluginTypes.SelectedItem is PluginTypeDropdownItem pType)
+            {
+                return pType.TypeId == Guid.Empty ? string.Empty : pType.FullName;
+            }
+
+            var rawText = cbPluginTypes.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(rawText) || string.Equals(rawText, "[All Plugin Types]", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Empty;
+            }
+
+            foreach (var item in cbPluginTypes.Items)
+            {
+                if (item is PluginTypeDropdownItem candidate && candidate.TypeId != Guid.Empty)
+                {
+                    if (string.Equals(candidate.ToString(), rawText, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(candidate.FullName, rawText, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(candidate.FriendlyName, rawText, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return candidate.FullName;
+                    }
+                }
+            }
+
+            int openBracket = rawText.LastIndexOf('[');
+            int closeBracket = rawText.LastIndexOf(']');
+            if (openBracket >= 0 && closeBracket > openBracket)
+            {
+                return rawText.Substring(openBracket + 1, closeBracket - openBracket - 1).Trim();
+            }
+
+            int openParen = rawText.LastIndexOf('(');
+            int closeParen = rawText.LastIndexOf(')');
+            if (openParen >= 0 && closeParen > openParen)
+            {
+                return rawText.Substring(0, openParen).Trim();
+            }
+
+            return rawText;
+        }
+
         private string ResolveEntityFilter()
         {
             if (cbEntities.SelectedItem is EntityDropdownItem ent)
@@ -887,7 +987,7 @@ namespace PluginTraceLogProfiler.UI
             {
                 cbTimePreset.SelectedIndex = 2; // Last 24 Hours
                 if (cbAssemblies.Items.Count > 0) cbAssemblies.SelectedIndex = 0;
-                if (cbPluginTypes.Items.Count > 0) cbPluginTypes.SelectedIndex = 0;
+                FilterPluginTypesBySelectedAssembly();
                 if (cbEntities.Items.Count > 0) cbEntities.SelectedIndex = 0;
                 cbMessages.SelectedIndex = 0;
                 cbStages.SelectedIndex = 0;

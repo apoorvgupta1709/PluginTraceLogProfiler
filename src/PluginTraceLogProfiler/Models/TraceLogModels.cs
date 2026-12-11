@@ -176,12 +176,20 @@ namespace PluginTraceLogProfiler.Models
     public class PluginTypeDropdownItem
     {
         public Guid TypeId { get; set; }
+        public Guid AssemblyId { get; set; }
         public string FullName { get; set; } = string.Empty;
         public string FriendlyName { get; set; } = string.Empty;
 
         public override string ToString()
         {
-            return TypeId == Guid.Empty ? FullName : (string.IsNullOrEmpty(FriendlyName) ? FullName : $"{FriendlyName} [{FullName}]");
+            if (TypeId == Guid.Empty) return FullName;
+            if (string.IsNullOrWhiteSpace(FriendlyName) ||
+                string.Equals(FriendlyName, FullName, StringComparison.OrdinalIgnoreCase) ||
+                Guid.TryParse(FriendlyName, out _))
+            {
+                return FullName;
+            }
+            return $"{FullName} ({FriendlyName})";
         }
     }
 
@@ -218,6 +226,7 @@ namespace PluginTraceLogProfiler.Models
         public DateTime? FromTime { get; set; }
         public DateTime? ToTime { get; set; }
         public string AssemblyFilter { get; set; } = string.Empty;
+        public List<string> AssemblyTypeNames { get; set; } = new List<string>();
         public string TypeNameFilter { get; set; } = string.Empty;
         public string MessageNameFilter { get; set; } = string.Empty;
         public string PrimaryEntityFilter { get; set; } = string.Empty;

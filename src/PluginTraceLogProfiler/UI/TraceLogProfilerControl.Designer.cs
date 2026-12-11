@@ -342,43 +342,46 @@ namespace PluginTraceLogProfiler.UI
             this.toolStripMain.Size = new Size(1360, 28);
             this.toolStripMain.TabIndex = 0;
 
-            this.tsbQuery.Text = "⚡ Query Logs";
+            this.tsbQuery.Text = "⚡ Query";
             this.tsbQuery.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             this.tsbQuery.ForeColor = Color.FromArgb(13, 110, 253);
 
-            this.tsbLiveStream.Text = "🔴 Live Stream: OFF";
+            this.tsbLiveStream.Text = "🔴 Live: OFF";
             this.tsbLiveStream.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
 
             this.tscbLiveInterval.DropDownStyle = ComboBoxStyle.DropDownList;
             this.tscbLiveInterval.Items.AddRange(new object[] { "Interval: 2s", "Interval: 3s", "Interval: 5s", "Interval: 10s" });
             this.tscbLiveInterval.SelectedIndex = 1;
-            this.tscbLiveInterval.Size = new Size(100, 25);
+            this.tscbLiveInterval.Size = new Size(88, 25);
 
-            this.tsbCorrelationFilter.Text = "🔗 Filter Correlation";
+            this.tsbCorrelationFilter.Text = "🔗 Correlation";
             this.tsbClearFilters.Text = "🔄 Reset";
             this.tsbCompare.Text = "⚖️ Compare";
-            this.tsbExportProfile.Text = "📦 Export Profile (.xml)";
-            this.tsbBulkPurge.Text = "🧹 Bulk Purge";
-            this.tsbExportReport.Text = "📥 Export Report";
+            this.tsbExportProfile.Text = "📦 Profile (.xml)";
+            this.tsbBulkPurge.Text = "🧹 Purge";
+            this.tsbExportReport.Text = "📥 Export";
 
-            this.tslTraceOpt.Text = "Org Tracing:";
+            this.tslTraceOpt.Text = "Tracing:";
             this.tslTraceOpt.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
 
             this.tscbTraceOpt.DropDownStyle = ComboBoxStyle.DropDownList;
             this.tscbTraceOpt.Items.AddRange(new object[] { "Trace: All (Everything)", "Trace: Exceptions Only", "Trace: Off (Disabled)" });
             this.tscbTraceOpt.SelectedIndex = 1;
-            this.tscbTraceOpt.Size = new Size(150, 25);
+            this.tscbTraceOpt.Size = new Size(140, 25);
 
             this.tsbClose.Alignment = ToolStripItemAlignment.Right;
+            this.tsbClose.Overflow = ToolStripItemOverflow.Never;
             this.tsbClose.Text = "✕ Close";
 
             this.tsbLinkedIn.Alignment = ToolStripItemAlignment.Right;
+            this.tsbLinkedIn.Overflow = ToolStripItemOverflow.Never;
             this.tsbLinkedIn.Text = "🔗 LinkedIn";
             this.tsbLinkedIn.ForeColor = Color.FromArgb(10, 102, 194);
             this.tsbLinkedIn.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             this.tsbLinkedIn.ToolTipText = "Connect with Apoorv Gupta on LinkedIn (https://www.linkedin.com/in/apoorv-gupta-298825185/)";
 
             this.tsbSponsor.Alignment = ToolStripItemAlignment.Right;
+            this.tsbSponsor.Overflow = ToolStripItemOverflow.Never;
             this.tsbSponsor.Text = "❤ Sponsor / Pro";
             this.tsbSponsor.ForeColor = Color.FromArgb(214, 51, 132);
             this.tsbSponsor.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
