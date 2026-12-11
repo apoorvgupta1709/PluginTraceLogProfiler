@@ -205,9 +205,11 @@ namespace PluginTraceLogProfiler.Models
 
         public override string ToString()
         {
-            return string.IsNullOrEmpty(LogicalName) || LogicalName == "[All Entities]" 
-                ? "[All Entities]" 
-                : $"{DisplayName} ({LogicalName})";
+            if (string.IsNullOrEmpty(LogicalName) || LogicalName == "[All Entities]")
+                return "[All Entities]";
+            if (string.IsNullOrWhiteSpace(DisplayName) || string.Equals(DisplayName, LogicalName, StringComparison.OrdinalIgnoreCase))
+                return LogicalName;
+            return $"{DisplayName} ({LogicalName})";
         }
     }
 

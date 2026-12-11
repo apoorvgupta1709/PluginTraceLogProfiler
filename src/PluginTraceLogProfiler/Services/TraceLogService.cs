@@ -106,38 +106,73 @@ namespace PluginTraceLogProfiler.Services
 
             try
             {
-                // Query distinct primary entities from plugintracelog or common entities
-                var queryLogEntities = new QueryExpression("plugintracelog")
-                {
-                    ColumnSet = new ColumnSet("primaryentity"),
-                    TopCount = 200,
-                    Distinct = true
-                };
-                var distinctEntities = service.RetrieveMultiple(queryLogEntities);
-                var entitySet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var entityMap = new Dictionary<string, EntityDropdownItem>(StringComparer.OrdinalIgnoreCase);
 
-                foreach (var log in distinctEntities.Entities)
+                // 1. Load all Dataverse entity metadata so every standard & custom table is searchable
+                try
                 {
-                    var ent = log.GetAttributeValue<string>("primaryentity");
-                    if (!string.IsNullOrWhiteSpace(ent) && entitySet.Add(ent))
+                    var allEntitiesReq = new RetrieveAllEntitiesRequest
                     {
-                        entities.Add(new EntityDropdownItem { LogicalName = ent, DisplayName = ent });
+                        EntityFilters = EntityFilters.Entity,
+                        RetrieveAsIfPublished = true
+                    };
+                    var allEntitiesResp = (RetrieveAllEntitiesResponse)service.Execute(allEntitiesReq);
+                    if (allEntitiesResp?.EntityMetadata != null)
+                    {
+                        foreach (var em in allEntitiesResp.EntityMetadata)
+                        {
+                            if (string.IsNullOrWhiteSpace(em.LogicalName)) continue;
+                            string display = em.DisplayName?.UserLocalizedLabel?.Label ?? em.LogicalName;
+                            entityMap[em.LogicalName] = new EntityDropdownItem
+                            {
+                                LogicalName = em.LogicalName,
+                                DisplayName = display
+                            };
+                        }
                     }
                 }
+                catch { }
 
-                // Add standard CRM entities if not already present
+                // 2. Query distinct primary entities from plugintracelog (captures "none" or any log-specific entities)
+                try
+                {
+                    var queryLogEntities = new QueryExpression("plugintracelog")
+                    {
+                        ColumnSet = new ColumnSet("primaryentity"),
+                        TopCount = 200,
+                        Distinct = true
+                    };
+                    var distinctEntities = service.RetrieveMultiple(queryLogEntities);
+                    foreach (var log in distinctEntities.Entities)
+                    {
+                        var ent = log.GetAttributeValue<string>("primaryentity")?.Trim();
+                        if (!string.IsNullOrWhiteSpace(ent) && !entityMap.ContainsKey(ent))
+                        {
+                            entityMap[ent] = new EntityDropdownItem
+                            {
+                                LogicalName = ent,
+                                DisplayName = ent.Equals("none", StringComparison.OrdinalIgnoreCase) ? "[None / Unbound]" : ent
+                            };
+                        }
+                    }
+                }
+                catch { }
+
+                // 3. Fallback standard CRM entities if metadata query failed
                 var standardEntities = new[] { "account", "contact", "lead", "opportunity", "incident", "task", "email", "phonecall", "appointment", "systemuser" };
                 foreach (var se in standardEntities)
                 {
-                    if (entitySet.Add(se))
+                    if (!entityMap.ContainsKey(se))
                     {
-                        entities.Add(new EntityDropdownItem { LogicalName = se, DisplayName = se });
+                        entityMap[se] = new EntityDropdownItem { LogicalName = se, DisplayName = se };
                     }
                 }
+
+                entities.AddRange(entityMap.Values.OrderBy(e => e.DisplayName).ThenBy(e => e.LogicalName));
             }
             catch { }
 
-            return (assemblies, types, steps, entities.OrderBy(e => e.LogicalName).ToList(), stepStageMap);
+            return (assemblies, types, steps, entities, stepStageMap);
         }
 
         public static List<PluginTraceLogItem> QueryTraceLogs(IOrganizationService service, TraceQueryFilter filter, Dictionary<Guid, int>? stepStageMap = null)
@@ -182,7 +217,18 @@ namespace PluginTraceLogProfiler.Services
 
             if (!string.IsNullOrWhiteSpace(filter.PrimaryEntityFilter) && filter.PrimaryEntityFilter != "[All Entities]")
             {
-                query.Criteria.AddCondition("primaryentity", ConditionOperator.Equal, filter.PrimaryEntityFilter);
+                var entityLogical = filter.PrimaryEntityFilter.Trim();
+                int openParen = entityLogical.LastIndexOf('(');
+                int closeParen = entityLogical.LastIndexOf(')');
+                if (openParen >= 0 && closeParen > openParen)
+                {
+                    entityLogical = entityLogical.Substring(openParen + 1, closeParen - openParen - 1).Trim();
+                }
+
+                if (!string.IsNullOrWhiteSpace(entityLogical))
+                {
+                    query.Criteria.AddCondition("primaryentity", ConditionOperator.Equal, entityLogical.ToLowerInvariant());
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(filter.MessageNameFilter) && filter.MessageNameFilter != "[All Messages]")

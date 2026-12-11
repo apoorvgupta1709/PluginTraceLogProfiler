@@ -14,7 +14,7 @@
     <!-- NuGet Package Metadata -->
     <IsPackable>true</IsPackable>
     <PackageId>PluginTraceLogProfiler</PackageId>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <Title>Plugin Trace Log Viewer &amp; Profiler</Title>
     <Authors>Apoorv Gupta</Authors>
     <Company>Apoorv Gupta</Company>
@@ -22,11 +22,11 @@
     <PackageProjectUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</PackageProjectUrl>
     <RepositoryUrl>https://github.com/apoorvgupta1709/PluginTraceLogProfiler</RepositoryUrl>
     <PackageTags>XrmToolBox;XrmToolBoxPlugin;Plugin;Trace;Log;Profiler;Performance;Dataverse;Dynamics365;PowerApps;Waterfall;Diagnostics;ExceptionDemangler;RecursionDetector;ReplayProfiler;Comparator</PackageTags>
-    <PackageReleaseNotes>v1.0.2: Added Infinite Loop &amp; Depth Recursion Detector, 1-Click Profiler Replay XML Exporter for Visual Studio, Instant Root-Cause Fix Advisor for common Dataverse exceptions, Execution Comparator (Diff Fast vs Slow Run), and Live Org Tracing level switcher.</PackageReleaseNotes>
+    <PackageReleaseNotes>v1.0.4: Fixed Entity filter dropdown resolution, populated all Dataverse entities with display names, and added instant query on entity selection or Enter.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageIcon>icon.png</PackageIcon>
     <PackageIconUrl>https://raw.githubusercontent.com/apoorvgupta1709/PluginTraceLogProfiler/main/icon.png</PackageIconUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <NoWarn>$(NoWarn);NU5048</NoWarn>
 
     <!-- Place output inside lib\net48\Plugins for XrmToolBox Tool Library -->
     <IncludeBuildOutput>false</IncludeBuildOutput>

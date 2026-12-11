@@ -26,6 +26,7 @@ namespace PluginTraceLogProfiler.UI
         private bool _isLoadingMetadata;
         private bool _isLiveStreaming;
         private bool _suppressTraceOptEvent;
+        private bool _suppressFilterAutoQuery;
         private int _msgSearchIndex = 0;
 
         public string RepositoryName => "PluginTraceLogProfiler";
@@ -260,6 +261,22 @@ namespace PluginTraceLogProfiler.UI
             btnRunCompare.Click += (s, e) => RunExecutionComparison();
             tscbTraceOpt.SelectedIndexChanged += (s, e) => HandleTraceOptChanged();
 
+            cbEntities.SelectedIndexChanged += (s, e) =>
+            {
+                if (!_isLoadingMetadata && !_suppressFilterAutoQuery)
+                {
+                    ExecuteQuery();
+                }
+            };
+            cbEntities.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    ExecuteQuery();
+                }
+            };
+
             btnCopyCorrelation.Click += (s, e) => CopyToClipboard(lblWaterfallTitle.Tag?.ToString() ?? "");
             btnCopyMessage.Click += (s, e) => CopyToClipboard(rtbMessageBlock.Text);
             btnCopyException.Click += (s, e) => CopyToClipboard(rtbExceptionDetails.Text);
@@ -313,17 +330,25 @@ namespace PluginTraceLogProfiler.UI
                         var (assemblies, types, steps, entities, stepStages) = ((List<AssemblyDropdownItem>, List<PluginTypeDropdownItem>, List<StepDropdownItem>, List<EntityDropdownItem>, Dictionary<Guid, int>))res.Item1;
                         _stepStageMap = stepStages ?? new Dictionary<Guid, int>();
 
-                        cbAssemblies.Items.Clear();
-                        foreach (var a in assemblies) cbAssemblies.Items.Add(a);
-                        if (cbAssemblies.Items.Count > 0) cbAssemblies.SelectedIndex = 0;
+                        _suppressFilterAutoQuery = true;
+                        try
+                        {
+                            cbAssemblies.Items.Clear();
+                            foreach (var a in assemblies) cbAssemblies.Items.Add(a);
+                            if (cbAssemblies.Items.Count > 0) cbAssemblies.SelectedIndex = 0;
 
-                        cbPluginTypes.Items.Clear();
-                        foreach (var t in types) cbPluginTypes.Items.Add(t);
-                        if (cbPluginTypes.Items.Count > 0) cbPluginTypes.SelectedIndex = 0;
+                            cbPluginTypes.Items.Clear();
+                            foreach (var t in types) cbPluginTypes.Items.Add(t);
+                            if (cbPluginTypes.Items.Count > 0) cbPluginTypes.SelectedIndex = 0;
 
-                        cbEntities.Items.Clear();
-                        foreach (var ent in entities) cbEntities.Items.Add(ent);
-                        if (cbEntities.Items.Count > 0) cbEntities.SelectedIndex = 0;
+                            cbEntities.Items.Clear();
+                            foreach (var ent in entities) cbEntities.Items.Add(ent);
+                            if (cbEntities.Items.Count > 0) cbEntities.SelectedIndex = 0;
+                        }
+                        finally
+                        {
+                            _suppressFilterAutoQuery = false;
+                        }
 
                         // Org trace setting (0 = Off, 1 = Exception, 2 = All)
                         _suppressTraceOptEvent = true;
@@ -423,14 +448,7 @@ namespace PluginTraceLogProfiler.UI
             }
 
             // Entity
-            if (cbEntities.SelectedItem is EntityDropdownItem ent && !string.IsNullOrWhiteSpace(ent.LogicalName))
-            {
-                filter.PrimaryEntityFilter = ent.LogicalName;
-            }
-            else if (!string.IsNullOrWhiteSpace(cbEntities.Text) && cbEntities.Text != "[All Entities]")
-            {
-                filter.PrimaryEntityFilter = cbEntities.Text;
-            }
+            filter.PrimaryEntityFilter = ResolveEntityFilter();
 
             // Message
             var msg = cbMessages.SelectedItem?.ToString();
@@ -826,18 +844,62 @@ namespace PluginTraceLogProfiler.UI
             });
         }
 
+        private string ResolveEntityFilter()
+        {
+            if (cbEntities.SelectedItem is EntityDropdownItem ent)
+            {
+                return ent.LogicalName ?? string.Empty;
+            }
+
+            var rawText = cbEntities.Text?.Trim() ?? string.Empty;
+            if (string.IsNullOrEmpty(rawText) || string.Equals(rawText, "[All Entities]", StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Empty;
+            }
+
+            foreach (var item in cbEntities.Items)
+            {
+                if (item is EntityDropdownItem candidate)
+                {
+                    if (string.Equals(candidate.ToString(), rawText, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(candidate.LogicalName, rawText, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(candidate.DisplayName, rawText, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return candidate.LogicalName;
+                    }
+                }
+            }
+
+            int openParen = rawText.LastIndexOf('(');
+            int closeParen = rawText.LastIndexOf(')');
+            if (openParen >= 0 && closeParen > openParen)
+            {
+                return rawText.Substring(openParen + 1, closeParen - openParen - 1).Trim().ToLowerInvariant();
+            }
+
+            return rawText.ToLowerInvariant();
+        }
+
         private void ResetFilters()
         {
-            cbTimePreset.SelectedIndex = 2; // Last 24 Hours
-            if (cbAssemblies.Items.Count > 0) cbAssemblies.SelectedIndex = 0;
-            if (cbPluginTypes.Items.Count > 0) cbPluginTypes.SelectedIndex = 0;
-            if (cbEntities.Items.Count > 0) cbEntities.SelectedIndex = 0;
-            cbMessages.SelectedIndex = 0;
-            cbStages.SelectedIndex = 0;
-            cbStatus.SelectedIndex = 0;
-            cbTopLimit.SelectedIndex = 2; // 500
-            txtSearch.Clear();
-            chkRegex.Checked = false;
+            _suppressFilterAutoQuery = true;
+            try
+            {
+                cbTimePreset.SelectedIndex = 2; // Last 24 Hours
+                if (cbAssemblies.Items.Count > 0) cbAssemblies.SelectedIndex = 0;
+                if (cbPluginTypes.Items.Count > 0) cbPluginTypes.SelectedIndex = 0;
+                if (cbEntities.Items.Count > 0) cbEntities.SelectedIndex = 0;
+                cbMessages.SelectedIndex = 0;
+                cbStages.SelectedIndex = 0;
+                cbStatus.SelectedIndex = 0;
+                cbTopLimit.SelectedIndex = 2; // 500
+                txtSearch.Clear();
+                chkRegex.Checked = false;
+            }
+            finally
+            {
+                _suppressFilterAutoQuery = false;
+            }
 
             ExecuteQuery();
         }
